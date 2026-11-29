@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { getMyTrips } from "../api";
@@ -167,19 +167,27 @@ export default function MyTrips() {
 
   const [trips, setTrips] = useState(null); // { driving: [], riding: [] }
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setTrips(USE_SAMPLE_DATA ? SAMPLE_TRIPS : await getMyTrips());
-    } catch {
-      setError("Couldn't load your trips. Check your connection and try again.");
-    }
-  }, []);
-
+  // State is only set once the trips arrive (or fail), never straight away inside the effect.
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    (USE_SAMPLE_DATA ? Promise.resolve(SAMPLE_TRIPS) : getMyTrips())
+      .then((data) => {
+        if (active) setTrips(data);
+      })
+      .catch(() => {
+        if (active) setError("Couldn't load your trips. Check your connection and try again.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  function retry() {
+    setError("");
+    setReloadKey((key) => key + 1);
+  }
 
   const list = [...(trips?.[tab] ?? [])].sort((a, b) => new Date(a.depart_at) - new Date(b.depart_at));
   const upcoming = list.filter((t) => !isPast(t, tab));
@@ -210,7 +218,7 @@ export default function MyTrips() {
             <p className="my-trips-empty-text" role="alert">
               {error}
             </p>
-            <Button variant="secondary" onClick={load}>
+            <Button variant="secondary" onClick={retry}>
               Try again
             </Button>
           </Card>

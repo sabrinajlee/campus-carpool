@@ -63,9 +63,13 @@ export default function Explore() {
     const [query, setQuery] = useState("");
     const [date, setDate] = useState("");
     const [timeOfDay, setTimeOfDay] = useState("any");
-    const [rides, setRides] = useState([]);
-    const [status, setStatus] = useState("loading"); // loading | ready | error
     const [reloadKey, setReloadKey] = useState(0);
+    // The last search result, tagged with the search it answers. While it's for an older
+    // search the page shows "loading", so the effect never has to set state straight away.
+    const [result, setResult] = useState({ key: null, rides: [], failed: false });
+    const searchKey = `${query}|${date}|${reloadKey}`;
+    const status = result.key !== searchKey ? "loading" : result.failed ? "error" : "ready";
+    const rides = result.rides;
 
     const dateOptions = useMemo(() => upcomingDates(DATE_DAYS_AHEAD), []);
 
@@ -77,20 +81,17 @@ export default function Explore() {
 
     useEffect(() => {
         let ignore = false;
-        setStatus("loading");
         searchRides({ destination: query, ...dayRange(date) })
             .then((data) => {
-                if (ignore) return;
-                setRides(data);
-                setStatus("ready");
+                if (!ignore) setResult({ key: searchKey, rides: data, failed: false });
             })
             .catch(() => {
-                if (!ignore) setStatus("error");
+                if (!ignore) setResult({ key: searchKey, rides: [], failed: true });
             });
         return () => {
             ignore = true;
         };
-    }, [query, date, reloadKey]);
+    }, [query, date, searchKey]);
 
     // Full rides are hidden (spec P9). Time of day is filtered in the browser
     // because it depends on the user's local time.
