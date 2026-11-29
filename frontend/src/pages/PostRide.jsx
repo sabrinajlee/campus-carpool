@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getMyVehicle } from "../api";
-import { Button, NumberStepper, PageHeader, TextInput } from "../components";
+import { Alert, Button, NumberStepper, PageHeader, TextInput } from "../components";
 import "./PostRide.css";
 
 // Step 1 of "Post a ride". Sends the trip to step 2 (PickupDropoff.jsx) as
@@ -73,16 +73,18 @@ export default function PostRide() {
   // Don't overwrite seats the driver already picked (or brought back from step 2).
   const seatsChosen = useRef(location.state?.max_seats !== undefined);
 
+  // True once we know the user has no vehicle: posting needs one, so the form is swapped for a prompt.
+  const [needsVehicle, setNeedsVehicle] = useState(false);
+
   useEffect(() => {
-    if (seatsChosen.current) return;
     let active = true;
     getMyVehicle()
       .then((vehicle) => {
-        if (active && vehicle && !seatsChosen.current) {
-          setForm((prev) => ({ ...prev, seats: vehicle.seats }));
-        }
+        if (!active) return;
+        if (!vehicle) setNeedsVehicle(true);
+        else if (!seatsChosen.current) setForm((prev) => ({ ...prev, seats: vehicle.seats }));
       })
-      .catch(() => {}); // keep the default; posting still works
+      .catch(() => {}); // keep the form; step 2 still catches NO_VEHICLE
     return () => {
       active = false;
     };
@@ -113,6 +115,23 @@ export default function PostRide() {
     // Save the draft on this history entry so "back" from step 2 keeps the form filled in.
     navigate(location.pathname, { replace: true, state: trip });
     navigate("/post/pickup", { state: trip });
+  }
+
+  if (needsVehicle) {
+    return (
+      <main className="page">
+        <PageHeader title="Post a ride" subtitle="Share a trip you're already planning." />
+        <div className="post-ride-form post-ride-no-vehicle">
+          <Alert>
+            Add your vehicle before posting a ride. Riders only see it once you accept their request, so they can
+            find you at pickup.
+          </Alert>
+          <Button fullWidth onClick={() => navigate("/profile/vehicle?next=/post")}>
+            Add your vehicle
+          </Button>
+        </div>
+      </main>
+    );
   }
 
   return (

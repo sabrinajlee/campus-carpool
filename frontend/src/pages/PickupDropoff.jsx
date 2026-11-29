@@ -144,7 +144,7 @@ export default function PickupDropoff() {
           </p>
         )}
 
-        {/* Until Post a ride has its "add a vehicle first" dialog, the server's NO_VEHICLE lands here */}
+        {/* Post a ride already stops users without a vehicle; this catches a NO_VEHICLE that still gets here */}
         {needsVehicle && (
           <Button
             type="button"

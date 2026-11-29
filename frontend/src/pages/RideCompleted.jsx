@@ -21,7 +21,7 @@ import "./RideCompleted.css";
 // my_request: the logged-in rider's ride_requests row (null if they never asked)
 // my_request.status: pending, accepted, declined, cancelled, removed, completed
 //
-// Completed! calls PATCH /api/requests/<my_request.id>/complete (in docs/api-spec.md, not in the backend yet).
+// Completed! calls PATCH /api/requests/<my_request.id>/complete.
 
 // Only accepted riders on a ride that has left get asked. Anyone else sees Ride details.
 function canConfirm(ride) {
