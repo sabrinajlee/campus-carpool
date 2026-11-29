@@ -224,11 +224,11 @@ The driver's view replaces Your driver, Pickup & drop-off and the vehicle with *
 | Account created | New user | `/login?verify=...`, then onboarding |
 | Forgot password | User | `/reset-password?token=...` |
 | New seat request | Driver | `/rides/:id` (driver's view) |
-| Request accepted | Rider (and a confirmation to the driver) | `/rides/:id` (accepted) |
-| Request declined | Rider (and a confirmation to the driver) | `/rides/:id` (read-only) |
+| Request accepted | Rider | `/rides/:id` (accepted) |
+| Request declined | Rider | `/rides/:id` (read-only) |
 | Rider cancelled | Driver | `/rides/:id` (driver's view) |
 | Driver cancelled the ride, or removed a confirmed rider | Every pending and accepted rider (or just the one removed) | `/rides/:id` (read-only) |
-| Completion reminder (later feature) | Rider | `/rides/:id/complete` |
+| Completion reminder (later feature, not in the MVP) | Rider | `/rides/:id/complete` |
 
 ### Button rules
 

@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status:** Implemented: auth, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`, `GET` / `PUT /me/vehicle`. Draft: `PATCH /me`, `/me/trips`, ride cancel, and the driver's request actions (the frontend already calls them through `frontend/src/api.js`).
+> **Status:** Implemented: auth, `PATCH /me`, `GET` / `PUT /me/vehicle`, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`. Draft: `GET /me/trips`, `PATCH /rides/<id>/cancel`, `GET /rides/<id>/requests`, and `accept`, `decline`, `remove`, `complete` (the frontend already calls them through `frontend/src/api.js`). [Emails](#emails-draft) are draft too: only the verification email exists, and it's printed in the backend terminal.
 
 ## Conventions
 
@@ -21,7 +21,7 @@
 
 - `GET /auth/me` answers "who is logged in". Changing your profile is `PATCH /me`, never under `/auth`.
 - Collections are plural nouns. A request is created under its ride (`/rides/<id>/requests`) and then has its own URL (`/requests/<id>`).
-- **Every status change is `PATCH /<resource>/<id>/<action>`** with no body: `cancel`, `accept`, `decline`, `remove`, `complete`. Each action checks who may do it and from which status, and sends its own email.
+- **Every status change is `PATCH /<resource>/<id>/<action>`** with no body: `cancel`, `accept`, `decline`, `remove`, `complete`. Each action checks who may do it and from which status, and sends its own email (see [Emails](#emails-draft)).
 - A resource you have exactly one of is replaced with `PUT` (`PUT /me/vehicle`).
 - Field names match the database columns (`price_per_seat`, `depart_at`).
 - Times are ISO 8601 in UTC (`"2026-11-13T21:30:00Z"`). The frontend shows local time.
@@ -147,7 +147,7 @@ Error codes are `UPPER_SNAKE_CASE`, like the auth ones (`EMAIL_TAKEN`). Errors u
 
 Phone, email and the vehicle are only returned once a request is **accepted** (and still after the rider marks it `completed`). A rider sees the driver's contact and vehicle; the driver sees each accepted rider's contact. Pending, declined, cancelled and removed requests get `null` for these fields on both sides. The server enforces this; hiding them in the UI is not enough.
 
-## Me (draft)
+## Me
 
 ### PATCH `/me` 🔒
 
@@ -204,6 +204,9 @@ Errors: **400** `MISSING_FIELDS` if any field is missing or breaks a rule.
 - `id` is always the ride id: both tabs open `/rides/<id>`. `request_id` and `request_status` are my request on that ride.
 - `passengers`: names of riders holding a seat (request `accepted` or `completed`).
 - `seats_left`: seats still open on the ride (shown on pending requests).
+- `driving` has every ride I posted and `riding` every request I made, whatever their status (cancelled, declined, past and so on). The page sorts them and splits them into Upcoming and Past itself, so the order doesn't matter.
+- `pending_requests`: how many requests on that ride are `pending`.
+- Names are returned as stored; the frontend capitalises them.
 
 ## Rides
 
@@ -262,7 +265,13 @@ All filters are optional. `destination` matches part of the name, ignoring case.
 
 ### PATCH `/rides/<id>/cancel` 🔒 (draft)
 
-Driver only. Sets the ride to `cancelled`, hides it from Explore, and emails every pending and accepted rider. **200** `{ "ride": {...} }`
+Driver only. Sets the ride to `cancelled`, hides it from Explore, and emails every pending and accepted rider. The requests on it keep their status: pages show the cancellation from the ride's `status`. **200** `{ "ride": {...} }`
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `FORBIDDEN` | Not the driver of this ride |
+| 404 | `NOT_FOUND` | No ride with that id |
+| 409 | `INVALID_STATUS` | The ride is already cancelled, or has already left ("This ride has already left.") |
 
 ## Ride requests
 
@@ -279,7 +288,7 @@ Asks for one seat. No body. Creates a `pending` request and emails the driver. *
 | 409 | `INVALID_STATUS` | The ride has already left |
 | 404 | `NOT_FOUND` | No ride with that id |
 
-A rider who **cancelled** can request the same ride again: the old request goes back to `pending`. A declined or removed rider can't (`ALREADY_REQUESTED`). Driver email (E3) is not sent yet.
+A rider who **cancelled** can request the same ride again: the old request goes back to `pending`. A declined or removed rider can't (`ALREADY_REQUESTED`). The driver email isn't sent yet (see [Emails](#emails-draft)).
 
 ### GET `/rides/<id>/requests` 🔒
 
@@ -297,14 +306,37 @@ Driver of that ride only (**403** `FORBIDDEN` otherwise). Pending, accepted and 
 
 ### Status changes
 
-No body. Each returns **200** `{ "request": {...} }` in the same shape as `GET /rides/<id>/requests` (with the rider's contact once accepted), or **409** `INVALID_STATUS` when the request isn't in the "From" status.
+No body. Each returns **200** `{ "request": {...} }` in the same shape as `GET /rides/<id>/requests` (with the rider's contact once accepted), or **409** `INVALID_STATUS` when the request isn't in the "From" status. **403** `FORBIDDEN` when it's not your request (rider actions) or not your ride (driver actions), **404** `NOT_FOUND` when there's no request with that id.
+
+Rules for the ride itself, so a ride that's over can't change:
+- Once the ride has left (`depart_at` has passed), `accept`, `decline`, `remove` and `cancel` return **409** `INVALID_STATUS` "This ride has already left." `complete` is the opposite: it's only allowed after departure.
+- On a cancelled ride, `accept`, `decline`, `remove` and `complete` return **409** `INVALID_STATUS`. A rider can still cancel their own request.
 
 | Endpoint | Who | From | To | Also |
 |---|---|---|---|---|
-| `PATCH /requests/<id>/accept` | Driver | `pending` | `accepted` | Locks the ride row (`Ride.get_for_update()`), checks `seats_left`, then takes the seat. **409** `NO_SEATS_LEFT` if another accept took the last seat (the request stays pending). Emails both. |
+| `PATCH /requests/<id>/accept` | Driver | `pending` | `accepted` | Locks the ride row (`Ride.get_for_update()`), checks `seats_left`, then takes the seat. **409** `NO_SEATS_LEFT` if another accept took the last seat (the request stays pending). Emails the rider. |
 | `PATCH /requests/<id>/decline` | Driver | `pending` | `declined` | Emails the rider. |
 | `PATCH /requests/<id>/remove` | Driver | `accepted` | `removed` | Gives the seat back (locks the ride row first). Emails the rider. |
 | `PATCH /requests/<id>/cancel` | Rider | `pending`, `accepted` | `cancelled` | Gives the seat back if it was accepted (locks the ride row first). Emails the driver. |
-| `PATCH /requests/<id>/complete` | Rider | `accepted`, after `depart_at` | `completed` | The rider keeps their seat and still sees the driver's contact. |
+| `PATCH /requests/<id>/complete` | Rider | `accepted`, after `depart_at` | `completed` | The rider keeps their seat and still sees the driver's contact. No email. |
 
 `removed` and `completed` are allowed by the `ride_requests` status constraint (see `docs/erd.md`).
+
+## Emails (draft)
+
+Sent with [Resend](https://resend.com). Only the verification email exists so far, and it's printed in the backend terminal. Each email is plain text plus simple HTML, with one link to the page to open.
+
+| Trigger | Sent by | To | Link opens |
+|---|---|---|---|
+| Account created, or Resend link | `POST /auth/signup`, `POST /auth/resend` | The new user | `GET /auth/verify/<token>` |
+| New seat request | `POST /rides/<id>/requests` | The driver | `/rides/<id>` |
+| Rider cancelled their request | `PATCH /requests/<id>/cancel` | The driver | `/rides/<id>` |
+| Request accepted | `PATCH /requests/<id>/accept` | The rider | `/rides/<id>` |
+| Request declined | `PATCH /requests/<id>/decline` | The rider | `/rides/<id>` |
+| Rider removed | `PATCH /requests/<id>/remove` | The rider | `/rides/<id>` |
+| Ride cancelled | `PATCH /rides/<id>/cancel` | Every rider whose request was `pending` or `accepted` | `/rides/<id>` |
+
+- Emails are sent **after** the change is saved. A failed email is logged and never fails the request: the user's action still succeeded.
+- Without `RESEND_API_KEY` (local development), emails are printed in the backend terminal instead of sent.
+- `EMAIL_OVERRIDE_TO` (development only) sends every email to that one address instead of the real recipient, so you can test with made-up accounts.
+- Not in the MVP: confirmation copies to the driver, the completion reminder, and password reset.
