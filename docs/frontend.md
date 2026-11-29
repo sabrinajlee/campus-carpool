@@ -46,7 +46,7 @@ Use these page titles everywhere (Figma frames, tickets, branch names) so everyo
 | Pickup & drop-off | `/post/pickup` | `pages/PickupDropoff.jsx` | Yes | Step 2 of 2: pickup location, drop-off location, optional notes, trip summary, Post ride. Creates the trip, guarded against double taps. | PageHeader (showBack), TextInput (multiline), Card (soft), Button, Alert | |
 | Ride posted | `/rides/:id/posted` | `pages/RidePosted.jsx` | No | Terminal confirmation: "Ride Posted!", summary, "You'll see requests under My trips". My trips (Driving tab) and Back to explore. | Button, ConfirmationLayout, TripSummaryCard | |
 | My trips | `/trips` | `pages/MyTrips.jsx` | Yes | Riding and Driving tabs. Upcoming trip cards with status badges. Riding cards open Ride details (or Was your ride completed? if past). Driving cards show request counts and passengers and open Ride details (the driver's view). | PageHeader, StatusBadge, Card, Button, *EmptyState*, *InlineError* | |
-| Messages | `/messages` | `pages/Messages.jsx` | Yes | Later feature. For now this tab is a temporary preview of every shared component. | All of them | |
+| Messages | `/messages` | `pages/Messages.jsx` | Yes | Later feature. For now it shows a "Coming soon" card explaining that riders and drivers use the phone and email on Ride details once a request is accepted. | PageHeader, Card | |
 | My profile | `/profile` | `pages/Profile.jsx` | Yes | Initials, name, "Verified Western student", rows for Basic information and Car details, placeholder rows for ride history and connections ("Coming soon"), red Logout button. | PageHeader, Button (danger), Avatar (lg) | |
 | Basic information | `/profile/basic-info` | `pages/BasicInfo.jsx` | Yes, hidden during onboarding | School email (read-only), full name (set once, read-only after), phone number (editable). During onboarding the button says Continue and goes to Explore. From Profile it says Save Changes and returns to Profile. | PageHeader (showBack), TextInput (helper, read-only), Button, *Toast* | |
 | Car details | `/profile/vehicle` | `pages/CarDetails.jsx` | Yes, hidden during onboarding | Make, model, colour, licence plate, seats stepper (default 3), preview of what accepted riders see. Same page for onboarding, the "add a vehicle first" dialog and Profile. Skip for now shows only during onboarding. Where Save goes is in [Onboarding](#onboarding). | PageHeader (showBack), TextInput, Button, NumberStepper, VehicleCard | |
@@ -74,7 +74,7 @@ Use these page titles everywhere (Figma frames, tickets, branch names) so everyo
    padding: var(--space-4);
    ```
 4. **Page-only styles:** add a `PageName.css` next to your page and import it in your page file. Prefix class names with the page (e.g. `.explore-card`) so they don't clash. Page CSS loads **before** `index.css`, so to change a shared class on your page use a compound selector (`.card.my-trips-card`), or the shared style wins. Shared component styles go in `index.css`, never in a page's CSS.
-5. **New shared component?** Add it to `components/index.js`, put its styles in `index.css`, and add it to the Messages tab preview in the same PR.
+5. **New shared component?** Add it to `components/index.js` and put its styles in `index.css`.
 6. **Backend calls:** add a function to `src/api.js` in your PR. Keep it to your own functions.
 7. **Before you start and before you open a PR:** `git pull origin main`.
 
@@ -175,7 +175,7 @@ Every call is a function in `src/api.js` (details in `docs/api-spec.md`). `:id` 
 
 ## Developer notes
 
-1. **Navigation.** Five bottom nav items: Explore, My trips, + Post ride, Messages (placeholder), Profile. Highlight the active item. The nav is hidden on auth, onboarding and confirmation screens.
+1. **Navigation.** Five bottom nav items: Explore, My trips, + Post ride, Messages ("Coming soon"), Profile. Highlight the active item. The nav is hidden on auth, onboarding and confirmation screens.
 2. **Privacy is enforced by the server.** Phone, email, vehicle and plate are only returned after a request is accepted. Riders and drivers use the contact info to arrange exact meetup details. Pickup and drop-off points are public. The rider sees the driver's contact and vehicle, and the driver sees the rider's contact. There are no public profile pages. Hiding fields in the UI is not enough.
 3. **No roles.** The backend has no driver or rider roles. Anyone can request or post. Travel preferences only decides whether Car details shows during onboarding.
 4. **A vehicle is required to post.** Anyone without one sees the "add a vehicle first" dialog when tapping +. The server also refuses a ride with no vehicle.
@@ -263,7 +263,7 @@ The driver's view replaces Your driver, Pickup & drop-off and the vehicle with *
 
 ## Shared components
 
-Everything in `src/components/`, imported from `"../components"`. Each component takes meaning, not looks (`variant="danger"`, `status="pending"`, never a colour), and is built with all its states (default, disabled, loading, error, empty). Every one also appears on the Messages tab preview so you can see what already exists. Need a new one? Build it in a small PR first (see the rules above). Icons come from `lucide-react`.
+Everything in `src/components/`, imported from `"../components"`. Each component takes meaning, not looks (`variant="danger"`, `status="pending"`, never a colour), and is built with all its states (default, disabled, loading, error, empty). Need a new one? Build it in a small PR first (see the rules above). Icons come from `lucide-react`.
 
 ### Built
 

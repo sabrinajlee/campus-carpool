@@ -1,15 +1,9 @@
-import { mockGetRide, mockRequestSeat, mockSearchRides } from "./mocks/rides.js";
-
 // Every backend call goes through this file (auth calls are in auth/authApi.js).
 // URL conventions, bodies, response shapes and error codes: docs/api-spec.md.
 // The functions unwrap the response key ({ ride } → ride), and every call throws
 // ApiError, so pages can check err.status (404 → /error) and err.code ("RIDE_FULL").
 
 const API_URL = import.meta.env.VITE_API_URL;
-
-// VITE_USE_MOCKS=true answers searchRides, getRide and requestSeat from src/mocks/rides.js,
-// so Explore and Ride details can be tried before the backend has /api/rides.
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -61,7 +55,6 @@ export const getMyTrips = () => apiGet("/api/me/trips");
 // GET /api/rides?destination=&departs_after=&departs_before= → { rides: [...] }
 // departsAfter / departsBefore are ISO times (Explore passes the start and end of the picked day).
 export function searchRides({ destination = "", departsAfter, departsBefore } = {}) {
-  if (USE_MOCKS) return mockSearchRides({ destination, departsAfter, departsBefore });
   const params = new URLSearchParams();
   if (destination) params.set("destination", destination);
   if (departsAfter) params.set("departs_after", departsAfter);
@@ -74,8 +67,7 @@ export function searchRides({ destination = "", departsAfter, departsBefore } = 
 export const postRide = (ride) => apiPost("/api/rides", ride).then((data) => data.ride);
 
 // GET /api/rides/<id> → { ride }
-export const getRide = (id) =>
-  USE_MOCKS ? mockGetRide(id) : apiGet(`/api/rides/${id}`).then((data) => data.ride);
+export const getRide = (id) => apiGet(`/api/rides/${id}`).then((data) => data.ride);
 
 // PATCH /api/rides/<id>/cancel → { ride } (driver)
 export const cancelRide = (id) => apiPatch(`/api/rides/${id}/cancel`).then((data) => data.ride);
@@ -84,8 +76,7 @@ export const cancelRide = (id) => apiPatch(`/api/rides/${id}/cancel`).then((data
 
 // POST /api/rides/<id>/requests → 201 { request } (rider asks for one seat)
 // Errors: RIDE_FULL, RIDE_CANCELLED, ALREADY_REQUESTED, OWN_RIDE
-export const requestSeat = (rideId) =>
-  USE_MOCKS ? mockRequestSeat(rideId) : apiPost(`/api/rides/${rideId}/requests`).then((data) => data.request);
+export const requestSeat = (rideId) => apiPost(`/api/rides/${rideId}/requests`).then((data) => data.request);
 
 // GET /api/rides/<id>/requests → { requests: [...] } (driver of that ride only)
 export const getRideRequests = (rideId) => apiGet(`/api/rides/${rideId}/requests`).then((data) => data.requests);

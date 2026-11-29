@@ -20,26 +20,6 @@ import "./RequestSent.css";
 //
 // Only origin, destination, depart_at and the driver's name are shown here.
 
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, a ride missing from state comes from SAMPLE_RIDE
-// instead of the backend. Set it to false once GET /api/rides/:id exists.
-const USE_SAMPLE_DATA = false;
-
-const SAMPLE_RIDE = {
-  id: 4,
-  origin: "London",
-  destination: "Toronto",
-  depart_at: "2026-11-13T21:30:00Z", // Friday, November 13 · 4:30 PM in Toronto
-  pickup_point: "Masonville Mall",
-  dropoff_point: "Union Station",
-  max_seats: 3,
-  seats_left: 2,
-  price_per_seat: 25,
-  notes: null,
-  status: "open",
-  driver: { id: 2, name: "Alex Chen" },
-};
-
 // "Alex will review your request to join the ride to Toronto."
 function subtitleFor(ride) {
   if (!ride) return "The driver will review your request.";
@@ -57,7 +37,7 @@ export default function RequestSent() {
 
   const load = useCallback(
     () =>
-      (USE_SAMPLE_DATA ? Promise.resolve(SAMPLE_RIDE) : getRide(id))
+      getRide(id)
         .then(setRide)
         .catch(() => setError("Couldn't load the trip details. Check your connection and try again.")),
     [id]

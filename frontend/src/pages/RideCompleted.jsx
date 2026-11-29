@@ -23,29 +23,6 @@ import "./RideCompleted.css";
 //
 // Completed! calls PATCH /api/requests/<my_request.id>/complete (in docs/api-spec.md, not in the backend yet).
 
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, the page shows the ride below and Completed! doesn't call
-// the backend. Set it to false once GET /rides/<id> and the complete endpoint exist.
-const USE_SAMPLE_DATA = true;
-
-// Five days ago at 4:30 PM, so the ride is always in the past.
-function daysAgo(days, hour, minute = 0) {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  date.setHours(hour, minute, 0, 0);
-  return date.toISOString();
-}
-
-const SAMPLE_RIDE = {
-  id: 7,
-  origin: "London",
-  destination: "Toronto",
-  depart_at: daysAgo(5, 16, 30),
-  status: "open",
-  driver: { id: 3, name: "Johnny Appleseed" },
-  my_request: { id: 15, status: "accepted" },
-};
-
 // Only accepted riders on a ride that has left get asked. Anyone else sees Ride details.
 function canConfirm(ride) {
   return ride.my_request?.status === "accepted" && new Date(ride.depart_at) < new Date();
@@ -64,7 +41,7 @@ export default function RideCompleted() {
 
   useEffect(() => {
     let active = true;
-    (USE_SAMPLE_DATA ? Promise.resolve(SAMPLE_RIDE) : getRide(id))
+    getRide(id)
       .then((data) => {
         if (!active) return;
         if (canConfirm(data)) setRide(data);
@@ -87,7 +64,7 @@ export default function RideCompleted() {
     setSaving(true);
     setSaveError("");
     try {
-      if (!USE_SAMPLE_DATA) await completeRequest(ride.my_request.id);
+      await completeRequest(ride.my_request.id);
       navigate("/trips", { replace: true });
     } catch (err) {
       setSaveError(err.message || "Couldn't save that. Please try again.");
