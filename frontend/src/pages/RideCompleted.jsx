@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { completeRequest, getRide } from "../api";
 import { Alert, Button, Card, ConfirmationLayout, TripSummaryCard } from "../components";
+import { formatName } from "../format";
 import "./RideCompleted.css";
 
 // Was your ride completed? Opens instead of Ride details when a rider taps a past trip on My trips.
@@ -128,7 +129,7 @@ export default function RideCompleted() {
               origin={ride.origin}
               destination={ride.destination}
               departAt={ride.depart_at}
-              note={`You rode with ${ride.driver?.name ?? "your driver"}.`}
+              note={`You rode with ${formatName(ride.driver?.name) || "your driver"}.`}
             />
             <Button variant="success" fullWidth onClick={handleCompleted} disabled={saving} aria-busy={saving}>
               {saving ? "Saving…" : "Completed!"}

@@ -12,7 +12,7 @@ import {
     RouteTimeline,
 } from "../components";
 import { searchRides } from "../api";
-import { formatPrice, formatShortDate, formatTime } from "../format";
+import { formatName, formatPrice, formatShortDate, formatTime } from "../format";
 import "./Explore.css";
 
 // Open question in the spec: is From fixed or editable? Fixed for now.
@@ -226,7 +226,7 @@ function RideCard({ ride }) {
                 <div className="explore-card__bottom">
                     <Avatar name={ride.driver.name} />
                     <div className="explore-card__driver">
-                        <span className="explore-card__name">{ride.driver.name}</span>
+                        <span className="explore-card__name">{formatName(ride.driver.name)}</span>
                         <span className="explore-card__meta">
               {formatTime(ride.depart_at)} · {seatsLeftText(ride.seats_left)}
             </span>

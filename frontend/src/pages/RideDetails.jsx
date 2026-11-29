@@ -23,7 +23,7 @@ import {
     removeRider,
     requestSeat,
 } from "../api";
-import { formatPhone } from "../format";
+import { formatName, formatPhone } from "../format";
 import "./RideDetails.css";
 
 // Ride details (/rides/:id). One page for every situation in docs/frontend.md
@@ -164,7 +164,7 @@ function formatContact(person) {
     return [formatPhone(person?.phone), person?.email].filter(Boolean).join(" or ");
 }
 
-const firstName = (name) => name.split(" ")[0];
+const firstName = (name) => formatName(name).split(" ")[0];
 
 // Round accept / decline / remove button on a person row.
 function RoundButton({ tone, label, disabled, onClick, children }) {

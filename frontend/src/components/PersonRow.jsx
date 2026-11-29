@@ -1,5 +1,6 @@
 import Avatar from "./Avatar.jsx";
 import Card from "./Card.jsx";
+import { formatName } from "../format";
 
 // A driver or rider: avatar, name, "Verified Western student".
 //
@@ -17,7 +18,7 @@ export default function PersonRow({ name, action, note, contact }) {
       <div className="person-row__main">
         <Avatar name={name} />
         <div className="person-row__text">
-          <span className="person-row__name">{name}</span>
+          <span className="person-row__name">{formatName(name)}</span>
           <span className="person-row__verified">Verified Western student</span>
         </div>
         {action && <div className="person-row__action">{action}</div>}

@@ -23,6 +23,14 @@ export function formatPrice(value) {
   return `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 }
 
+// "jane doe" -> "Jane Doe", "mary-kate o'neil" -> "Mary-Kate O'neil".
+// Only the first letter of each word (after a space or hyphen) is capitalised; the rest is
+// left as typed, so names like "McDonald" stay as they are.
+export function formatName(value) {
+  if (!value) return "";
+  return value.replace(/(^|[\s-])(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
+}
+
 // "6475550123" -> "(647) 555-0123". The API stores phone numbers as 10 digits.
 // Also accepts 11 digits starting with 1 ("16475550123"). Anything else is shown as is.
 export function formatPhone(value) {

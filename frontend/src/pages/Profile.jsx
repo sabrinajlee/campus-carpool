@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Avatar, Button, Card, PageHeader } from "../components";
+import { formatName } from "../format";
 import "./Profile.css";
 
 // My profile: who is logged in, links to the profile pages, and Logout.
@@ -83,7 +84,7 @@ export default function Profile() {
         <>
           <Card className="profile-card">
             <Avatar name={user.name} size="lg" />
-            <h2 className="profile-name">{user.name}</h2>
+            <h2 className="profile-name">{formatName(user.name)}</h2>
             {/* Only verified accounts can log in, so this is always shown. */}
             <p className="profile-verified">Verified Western student</p>
           </Card>

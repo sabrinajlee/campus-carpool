@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { getMyTrips } from "../api";
 import { Button, Card, PageHeader, StatusBadge } from "../components";
+import { formatName } from "../format";
 import "./MyTrips.css";
 
 // My trips: rides I asked to join (Riding) and rides I posted (Driving).
@@ -121,8 +122,8 @@ function TripCard({ trip, tab }) {
   const to = tripLink(trip, tab);
   const people =
     tab === "driving"
-      ? `Passengers: ${trip.passengers?.length ? trip.passengers.join(", ") : "None"}`
-      : `Driver: ${trip.driver_name ?? "Unknown"}`;
+      ? `Passengers: ${trip.passengers?.length ? trip.passengers.map(formatName).join(", ") : "None"}`
+      : `Driver: ${formatName(trip.driver_name) || "Unknown"}`;
 
   return (
     <Card className="my-trips-card">
