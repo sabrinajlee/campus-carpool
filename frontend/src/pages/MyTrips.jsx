@@ -26,59 +26,6 @@ import "./MyTrips.css";
 // riding[].seats_left: seats still open on the ride (shown on pending requests)
 // driving[].passengers: names of riders holding a seat (request accepted or completed)
 
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, the page shows the trips below instead of
-// calling the backend. Set it to false once GET /api/me/trips exists.
-const USE_SAMPLE_DATA = true;
-
-// Dates are relative to today so "Upcoming" and "Past" always have trips.
-function daysFromNow(days, hour, minute = 0) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  date.setHours(hour, minute, 0, 0);
-  return date.toISOString();
-}
-
-const SAMPLE_TRIPS = {
-  driving: [
-    {
-      // Ids 5 and 10 match the driver's sample rides in RideDetails.jsx.
-      id: 5, origin: "London", destination: "Toronto", depart_at: daysFromNow(3, 16, 30),
-      status: "open", max_seats: 3, pending_requests: 1, passengers: ["Alex", "Jordan"],
-    },
-    {
-      id: 10, origin: "London", destination: "Kitchener", depart_at: daysFromNow(4, 9),
-      status: "open", max_seats: 2, pending_requests: 0, passengers: ["Allen", "Bobby"],
-    },
-    {
-      id: 3, origin: "London", destination: "Ottawa", depart_at: daysFromNow(10, 7),
-      status: "open", max_seats: 4, pending_requests: 0, passengers: ["Dana"],
-    },
-    {
-      id: 4, origin: "London", destination: "Windsor", depart_at: daysFromNow(-11, 18),
-      status: "completed", max_seats: 2, pending_requests: 0, passengers: ["Eli", "Fay"],
-    },
-  ],
-  riding: [
-    {
-      id: 8, request_id: 20, request_status: "accepted", origin: "London", destination: "Hamilton",
-      depart_at: daysFromNow(2, 15, 15), status: "open", driver_name: "Ellie Kim", seats_left: 1,
-    },
-    {
-      id: 9, request_id: 21, request_status: "pending", origin: "London", destination: "Toronto",
-      depart_at: daysFromNow(5, 10), status: "open", driver_name: "Sabrina Lee", seats_left: 2,
-    },
-    {
-      id: 7, request_id: 19, request_status: "declined", origin: "London", destination: "Niagara Falls",
-      depart_at: daysFromNow(11, 9), status: "open", driver_name: "Lauren", seats_left: 3,
-    },
-    {
-      id: 6, request_id: 15, request_status: "accepted", origin: "London", destination: "Waterloo",
-      depart_at: daysFromNow(-6, 17), status: "completed", driver_name: "Eman", seats_left: 0,
-    },
-  ],
-};
-
 const TABS = [
   { id: "riding", label: "Riding" },
   { id: "driving", label: "Driving" },
@@ -172,7 +119,7 @@ export default function MyTrips() {
   // State is only set once the trips arrive (or fail), never straight away inside the effect.
   useEffect(() => {
     let active = true;
-    (USE_SAMPLE_DATA ? Promise.resolve(SAMPLE_TRIPS) : getMyTrips())
+    getMyTrips()
       .then((data) => {
         if (active) setTrips(data);
       })

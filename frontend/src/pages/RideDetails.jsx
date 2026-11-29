@@ -56,83 +56,7 @@ import "./RideDetails.css";
 //                  "rider": { "id": 20, "name": "Iris Lucky", "phone": null, "email": null } }] }
 // rider.phone / rider.email are only filled in once the request is accepted.
 
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, the rides below are shown instead of calling the
-// backend, and their buttons pretend to succeed. Other ids still use getRide.
-// Set it to false once the ride and request endpoints exist.
-const USE_SAMPLE_DATA = true;
-
-function daysFromNow(days, hour, minute = 0) {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    date.setHours(hour, minute, 0, 0);
-    return date.toISOString();
-}
-
-const ALEX = { id: 10, name: "Alex Morgan", phone: null, email: null };
-
-// Ids 7, 8 and 9 match the Riding trips in My trips' sample data, so its cards open these.
-const SAMPLE_RIDES = {
-    // Rider, pending (wireframe 1)
-    9: {
-        id: 9, origin: "London", destination: "Toronto",
-        pickup_point: "Western University, London", dropoff_point: "Union Station area, Toronto",
-        depart_at: daysFromNow(5, 16, 30), seats_left: 3, price_per_seat: "15.00", status: "open",
-        is_own: false, my_request: { id: 21, status: "pending" }, driver: ALEX, vehicle: null,
-    },
-    // Rider, accepted (wireframe 2)
-    8: {
-        id: 8, origin: "London", destination: "Kitchener",
-        pickup_point: "Western University, London", dropoff_point: "Kitchener GO station",
-        depart_at: daysFromNow(2, 16, 30), seats_left: 3, price_per_seat: "10.00", status: "open",
-        is_own: false, my_request: { id: 20, status: "accepted" },
-        driver: { ...ALEX, phone: "(647) 765-9872", email: "amorgan@uwo.ca" },
-        vehicle: { colour: "Silver", make: "Honda", model: "Civic", plate: "CKRT 482", seats: 3 },
-    },
-    // Rider, declined (read-only)
-    7: {
-        id: 7, origin: "London", destination: "Niagara Falls",
-        pickup_point: "Western University, London", dropoff_point: "Clifton Hill, Niagara Falls",
-        depart_at: daysFromNow(11, 9), seats_left: 3, price_per_seat: "20.00", status: "open",
-        is_own: false, my_request: { id: 19, status: "declined" }, driver: ALEX, vehicle: null,
-    },
-    // Driver's own ride (wireframe 3)
-    5: {
-        id: 5, origin: "London", destination: "Toronto",
-        pickup_point: "Western University, London", dropoff_point: "Union Station area, Toronto",
-        depart_at: daysFromNow(3, 16, 30), seats_left: 1, price_per_seat: "15.00", status: "open",
-        is_own: true, my_request: null, driver: { id: 1, name: "Sabrina Lee" },
-        vehicle: { colour: "Silver", make: "Honda", model: "Civic", plate: "CKRT 482", seats: 3 },
-        requests: [
-            { id: 31, status: "pending", rider: { id: 20, name: "Iris Lucky", phone: null, email: null } },
-            { id: 32, status: "accepted", rider: { id: 21, name: "Alex Morgan", phone: "(647) 787-9872", email: "amorgan2@uwo.ca" } },
-            { id: 33, status: "accepted", rider: { id: 22, name: "Jordan Park", phone: null, email: "jpark7@uwo.ca" } },
-        ],
-    },
-    // Driver's own ride, every seat taken ("Seats Filled")
-    10: {
-        id: 10, origin: "London", destination: "Kitchener",
-        pickup_point: "Western University, London", dropoff_point: "Kitchener GO station",
-        depart_at: daysFromNow(4, 9), seats_left: 0, price_per_seat: "10.00", status: "open",
-        is_own: true, my_request: null, driver: { id: 1, name: "Sabrina Lee" },
-        vehicle: { colour: "Silver", make: "Honda", model: "Civic", plate: "CKRT 482", seats: 2 },
-        requests: [
-            { id: 41, status: "accepted", rider: { id: 23, name: "Allen Wu", phone: "(519) 555-0188", email: "awu42@uwo.ca" } },
-            { id: 42, status: "accepted", rider: { id: 24, name: "Bobby Singh", phone: null, email: "bsingh9@uwo.ca" } },
-        ],
-    },
-};
-
-// What the server would return as the rider's contact once a sample request is accepted.
-const SAMPLE_CONTACTS = { 20: { phone: "(519) 555-0142", email: "ilucky@uwo.ca" } };
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function loadRide(id) {
-    if (USE_SAMPLE_DATA && SAMPLE_RIDES[id]) {
-        await wait(300);
-        return structuredClone(SAMPLE_RIDES[id]);
-    }
     const ride = await getRide(id);
     if (!ride.is_own) return ride;
     return { ...ride, requests: await getRideRequests(id) };
@@ -258,8 +182,6 @@ export default function RideDetails() {
     // null, { kind: "cancel" } or { kind: "remove", request }
     const [confirm, setConfirm] = useState(null);
 
-    const isSample = USE_SAMPLE_DATA && Boolean(SAMPLE_RIDES[id]);
-
     useEffect(() => {
         let ignore = false;
         setStatus("loading");
@@ -307,8 +229,7 @@ export default function RideDetails() {
         setSubmitting(true);
         setActionError("");
         try {
-            if (isSample) await wait(300);
-            else if (ride.is_own) await cancelRide(ride.id);
+            if (ride.is_own) await cancelRide(ride.id);
             else await cancelRequest(ride.my_request.id);
             navigate(`/rides/${ride.id}/cancelled`, {
                 replace: true,
@@ -327,14 +248,7 @@ export default function RideDetails() {
         setBusyRequestId(request.id);
         setActionError("");
         try {
-            let updated;
-            if (isSample) {
-                await wait(300);
-                const contact = newStatus === "accepted" ? SAMPLE_CONTACTS[request.rider.id] : {};
-                updated = { ...request, status: newStatus, rider: { ...request.rider, ...contact } };
-            } else {
-                updated = await call(request.id);
-            }
+            const updated = await call(request.id);
             // Accepting takes a seat; removing an accepted rider gives it back.
             const seatChange =
                 newStatus === "accepted" ? -1 : request.status === "accepted" ? 1 : 0;

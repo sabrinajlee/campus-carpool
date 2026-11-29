@@ -18,31 +18,6 @@ import "./RidePosted.css";
 //
 // Only origin, destination and depart_at are shown here.
 
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, the page shows the ride below instead of
-// calling the backend. Set it to false once GET /api/rides/:id exists.
-const USE_SAMPLE_DATA = false;
-
-function sampleRide(id) {
-  // Three days from now at 4:30 PM, so it always reads as an upcoming ride.
-  const departAt = new Date();
-  departAt.setDate(departAt.getDate() + 3);
-  departAt.setHours(16, 30, 0, 0);
-  return {
-    id: Number(id),
-    origin: "London",
-    destination: "Toronto",
-    depart_at: departAt.toISOString(),
-    pickup_point: "Masonville Mall",
-    dropoff_point: "Union Station",
-    max_seats: 3,
-    seats_left: 3,
-    price_per_seat: 25,
-    notes: null,
-    status: "open",
-  };
-}
-
 export default function RidePosted() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -54,7 +29,7 @@ export default function RidePosted() {
   // State is only set in the promise callbacks, never synchronously in the effect.
   const fetchRide = useCallback(
     () =>
-      (USE_SAMPLE_DATA ? Promise.resolve(sampleRide(id)) : getRide(id))
+      getRide(id)
         .then(setRide)
         .catch(() => setError("Couldn't load your ride. Check your connection and try again.")),
     [id]
