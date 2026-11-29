@@ -145,7 +145,7 @@ Error codes are `UPPER_SNAKE_CASE`, like the auth ones (`EMAIL_TAKEN`). Errors u
 
 ### Who sees contact info
 
-Phone, email and the vehicle are only returned once a request is **accepted**. A rider sees the driver's contact and vehicle; the driver sees each accepted rider's contact. Pending, declined, cancelled and removed requests get `null` for these fields on both sides. The server enforces this; hiding them in the UI is not enough.
+Phone, email and the vehicle are only returned once a request is **accepted** (and still after the rider marks it `completed`). A rider sees the driver's contact and vehicle; the driver sees each accepted rider's contact. Pending, declined, cancelled and removed requests get `null` for these fields on both sides. The server enforces this; hiding them in the UI is not enough.
 
 ## Me (draft)
 
@@ -178,7 +178,7 @@ The frontend puts the returned user in `AuthContext`, which is how onboarding en
 ```
 
 - `id` is always the ride id: both tabs open `/rides/<id>`. `request_id` and `request_status` are my request on that ride.
-- `passengers`: names of riders whose request was accepted.
+- `passengers`: names of riders holding a seat (request `accepted` or `completed`).
 - `seats_left`: seats still open on the ride (shown on pending requests).
 
 ## Rides
@@ -202,14 +202,14 @@ Every endpoint that returns a ride uses this shape, as seen by the logged-in use
 
 - `price_per_seat` is a string with two decimals (it's `Numeric(8,2)` in the database). Requests may send a number.
 - `arrive_at` is optional (`null` when the driver left it empty).
-- `seats_left` = `max_seats` minus accepted requests.
+- `seats_left` = `max_seats` minus requests holding a seat (`accepted` or `completed`). A ride is full when it's 0; `status` has no `full` value (`open`, `cancelled`, `completed`).
 - `is_own`: the logged-in user is the driver. Ride details then shows the driver's view and loads `GET /rides/<id>/requests`.
 - `my_request`: the logged-in user's request on this ride, or `null` (seen from Explore). Ride details and Was your ride completed? use its `id` for `/cancel` and `/complete`.
 - `driver.phone`, `driver.email` and `vehicle` (`colour`, `make`, `model`, `plate`, `seats`): see [Who sees contact info](#who-sees-contact-info).
 
 ### GET `/rides?destination=&departs_after=&departs_before=` 🔒 (draft)
 
-All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without full, cancelled or past rides.
+All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without cancelled or past rides, or rides with `seats_left` 0.
 
 ### POST `/rides` 🔒
 
@@ -251,7 +251,7 @@ Asks for one seat. No body. Creates a `pending` request and emails the driver. *
 
 ### GET `/rides/<id>/requests` 🔒
 
-Driver of that ride only (**403** `FORBIDDEN` otherwise). Pending and accepted requests, for the Requests and Confirmed Riders lists on Ride details.
+Driver of that ride only (**403** `FORBIDDEN` otherwise). Pending, accepted and completed requests, for the Requests and Confirmed Riders lists on Ride details (completed riders still hold their seat and can't be removed).
 
 **200**
 ```json
@@ -269,10 +269,10 @@ No body. Each returns **200** `{ "request": {...} }` in the same shape as `GET /
 
 | Endpoint | Who | From | To | Also |
 |---|---|---|---|---|
-| `PATCH /requests/<id>/accept` | Driver | `pending` | `accepted` | Takes a seat in one atomic step; the last seat makes the ride `full`. **409** `NO_SEATS_LEFT` if another accept took the last seat (the request stays pending). Emails both. |
+| `PATCH /requests/<id>/accept` | Driver | `pending` | `accepted` | Locks the ride row (`Ride.get_for_update()`), checks `seats_left`, then takes the seat. **409** `NO_SEATS_LEFT` if another accept took the last seat (the request stays pending). Emails both. |
 | `PATCH /requests/<id>/decline` | Driver | `pending` | `declined` | Emails the rider. |
-| `PATCH /requests/<id>/remove` | Driver | `accepted` | `removed` | Gives the seat back. Emails the rider. |
-| `PATCH /requests/<id>/cancel` | Rider | `pending`, `accepted` | `cancelled` | Gives the seat back if it was accepted. Emails the driver. |
-| `PATCH /requests/<id>/complete` | Rider | `accepted`, after `depart_at` | `completed` | Saves the completion for ride history later. |
+| `PATCH /requests/<id>/remove` | Driver | `accepted` | `removed` | Gives the seat back (locks the ride row first). Emails the rider. |
+| `PATCH /requests/<id>/cancel` | Rider | `pending`, `accepted` | `cancelled` | Gives the seat back if it was accepted (locks the ride row first). Emails the driver. |
+| `PATCH /requests/<id>/complete` | Rider | `accepted`, after `depart_at` | `completed` | The rider keeps their seat and still sees the driver's contact. |
 
 `removed` and `completed` are allowed by the `ride_requests` status constraint (see `docs/erd.md`).

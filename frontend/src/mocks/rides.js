@@ -47,7 +47,7 @@ export const MOCK_RIDES = [
         depart_at: daysFromNow(1, 18, 0),
         seats_left: 0,
         price_per_seat: "12.50",
-        status: "full",
+        status: "open",
         driver: { id: 12, name: "Jordan Lee" },
         is_own: false,
         my_request: null,

@@ -19,11 +19,11 @@ import "./MyTrips.css";
 //                 "driver_name": "Jane Doe", "seats_left": 2 }]
 // }
 //
-// driving[].status / riding[].status: rides.status (open, full, cancelled, completed)
+// driving[].status / riding[].status: rides.status (open, cancelled, completed). Full comes from seats, not status.
 // riding[].id: the ride id; riding[].request_id: my ride_requests row
 // riding[].request_status: ride_requests.status (pending, accepted, declined, cancelled, removed, completed)
 // riding[].seats_left: seats still open on the ride (shown on pending requests)
-// driving[].passengers: names of riders whose request was accepted
+// driving[].passengers: names of riders holding a seat (request accepted or completed)
 
 // ---------- Sample data for testing ----------
 // While USE_SAMPLE_DATA is true, the page shows the trips below instead of
@@ -47,7 +47,7 @@ const SAMPLE_TRIPS = {
     },
     {
       id: 10, origin: "London", destination: "Kitchener", depart_at: daysFromNow(4, 9),
-      status: "full", max_seats: 2, pending_requests: 0, passengers: ["Allen", "Bobby"],
+      status: "open", max_seats: 2, pending_requests: 0, passengers: ["Allen", "Bobby"],
     },
     {
       id: 3, origin: "London", destination: "Ottawa", depart_at: daysFromNow(10, 7),
@@ -103,7 +103,7 @@ function DrivingBadge({ trip }) {
   if (trip.status === "completed") return <StatusBadge status="completed" />;
   if (trip.pending_requests > 0) return <StatusBadge status="requests" count={trip.pending_requests} />;
   const taken = trip.passengers?.length ?? 0;
-  if (trip.status === "full" || taken >= trip.max_seats) return <StatusBadge status="full" />;
+  if (taken >= trip.max_seats) return <StatusBadge status="full" />;
   return <StatusBadge status="seats" count={trip.max_seats - taken} />;
 }
 
