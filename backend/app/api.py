@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
+from app.email import send_ride_cancelled_emails
 from app.errors import error_response
 from app.extensions import db
 from app.models import SEAT_HOLDING_STATUSES, Ride
@@ -202,7 +203,7 @@ def cancel_ride(ride_id):
     ride.status = "cancelled"
     db.session.commit()
 
-    # TODO (emails task): email every rider whose request is pending or accepted that the ride was cancelled.
+    send_ride_cancelled_emails(ride)
     return jsonify({"ride": _ride_to_dict(ride, current_user)}), 200
 
 

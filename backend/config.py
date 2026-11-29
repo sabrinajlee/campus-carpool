@@ -24,6 +24,12 @@ class Config:
     VERIFY_TOKEN_MAX_AGE = 60 * 60 * 24  # 24 hours, in seconds
     MIN_PASSWORD_LENGTH = 8
 
+    # Email (Resend). Without an API key, emails are logged in the backend terminal instead.
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+    EMAIL_FROM = os.getenv("EMAIL_FROM", "Campus Carpool <onboarding@resend.dev>")
+    # Development only: send every email to this one address instead of the real recipient.
+    EMAIL_OVERRIDE_TO = os.getenv("EMAIL_OVERRIDE_TO", "")
+
     # Session cookie. Lax works locally (localhost:5173 -> localhost:5001 is the same site).
     # When frontend and backend are deployed on different domains, set
     # SESSION_COOKIE_SAMESITE=None and SESSION_COOKIE_SECURE=1 in the host's env vars.

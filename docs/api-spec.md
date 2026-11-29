@@ -21,7 +21,7 @@
 
 - `GET /auth/me` answers "who is logged in". Changing your profile is `PATCH /me`, never under `/auth`.
 - Collections are plural nouns. A request is created under its ride (`/rides/<id>/requests`) and then has its own URL (`/requests/<id>`).
-- **Every status change is `PATCH /<resource>/<id>/<action>`** with no body: `cancel`, `accept`, `decline`, `remove`, `complete`. Each action checks who may do it and from which status, and sends its own email (see [Emails](#emails-draft)).
+- **Every status change is `PATCH /<resource>/<id>/<action>`** with no body: `cancel`, `accept`, `decline`, `remove`, `complete`. Each action checks who may do it and from which status, and sends its own email (see [Emails](#emails)).
 - A resource you have exactly one of is replaced with `PUT` (`PUT /me/vehicle`).
 - Field names match the database columns (`price_per_seat`, `depart_at`).
 - Times are ISO 8601 in UTC (`"2026-11-13T21:30:00Z"`). The frontend shows local time.
@@ -45,7 +45,7 @@ Show `message` to the user; use `code` in code to decide what to do.
 ### POST `/auth/signup`
 
 Creates an **unverified** account and sends a verification link.
-(Until email sending is set up, the link is printed in the backend terminal.)
+(Without `RESEND_API_KEY`, in local development, the email is printed in the backend terminal instead of sent. See [Emails](#emails).)
 
 **Request**
 ```json
@@ -265,7 +265,7 @@ All filters are optional. `destination` matches part of the name, ignoring case.
 
 ### PATCH `/rides/<id>/cancel` 🔒
 
-Driver only. No body. Sets the ride to `cancelled`, which hides it from Explore. The requests on it keep their status: pages show the cancellation from the ride's `status`. **200** `{ "ride": {...} }`. It will email every pending and accepted rider; that email isn't sent yet (see [Emails](#emails-draft)).
+Driver only. No body. Sets the ride to `cancelled`, which hides it from Explore. The requests on it keep their status: pages show the cancellation from the ride's `status`. **200** `{ "ride": {...} }`. Emails every rider whose request was pending or accepted (see [Emails](#emails)).
 
 | Status | Code | When |
 |---|---|---|
@@ -288,7 +288,7 @@ Asks for one seat. No body. Creates a `pending` request and emails the driver. *
 | 409 | `INVALID_STATUS` | The ride has already left |
 | 404 | `NOT_FOUND` | No ride with that id |
 
-A rider who **cancelled** can request the same ride again: the old request goes back to `pending`. A declined or removed rider can't (`ALREADY_REQUESTED`). The driver email isn't sent yet (see [Emails](#emails-draft)).
+A rider who **cancelled** can request the same ride again: the old request goes back to `pending`. A declined or removed rider can't (`ALREADY_REQUESTED`). Each new request emails the driver (see [Emails](#emails)).
 
 ### GET `/rides/<id>/requests` 🔒
 
@@ -312,7 +312,6 @@ Rules for the ride itself, so a ride that's over can't change:
 - Once the ride has left (`depart_at` has passed), `accept`, `decline`, `remove` and `cancel` return **409** `INVALID_STATUS` "This ride has already left." `complete` is the opposite: it's only allowed after departure.
 - On a cancelled ride, `accept`, `decline`, `remove` and `complete` return **409** `INVALID_STATUS` "This ride was cancelled." A rider can still cancel their own request.
 - `complete` before departure returns **409** `INVALID_STATUS` "This ride hasn't left yet."
-- The rider emails in the table aren't sent yet (see [Emails](#emails-draft)).
 
 | Endpoint | Who | From | To | Also |
 |---|---|---|---|---|
@@ -324,9 +323,9 @@ Rules for the ride itself, so a ride that's over can't change:
 
 `removed` and `completed` are allowed by the `ride_requests` status constraint (see `docs/erd.md`).
 
-## Emails (draft)
+## Emails
 
-Sent with [Resend](https://resend.com). Only the verification email exists so far, and it's printed in the backend terminal. Each email is plain text plus simple HTML, with one link to the page to open.
+Sent with [Resend](https://resend.com) from `backend/app/email.py`, one function per email. Each email is short plain text plus the same text as simple HTML, with one link to the page to open. Ride emails say who did what, the route (origin → destination) and the departure time in Toronto time.
 
 | Trigger | Sent by | To | Link opens |
 |---|---|---|---|
@@ -340,5 +339,6 @@ Sent with [Resend](https://resend.com). Only the verification email exists so fa
 
 - Emails are sent **after** the change is saved. A failed email is logged and never fails the request: the user's action still succeeded.
 - Without `RESEND_API_KEY` (local development), emails are printed in the backend terminal instead of sent.
-- `EMAIL_OVERRIDE_TO` (development only) sends every email to that one address instead of the real recipient, so you can test with made-up accounts.
+- `EMAIL_OVERRIDE_TO` (development only) sends every email to that one address instead of the real recipient, so you can test with made-up accounts. Each email then starts with "(For: <real recipient>)".
+- The test sender `onboarding@resend.dev` only delivers to the Resend account's own email address. Resend rejects any other recipient (logged, and the action still succeeds). Sending to real users needs a verified domain and a matching `EMAIL_FROM`.
 - Not in the MVP: confirmation copies to the driver, the completion reminder, and password reset.

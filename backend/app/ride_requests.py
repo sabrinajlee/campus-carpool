@@ -12,6 +12,13 @@ from flask import Blueprint, jsonify
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
+from app.email import (
+    send_new_request_email,
+    send_request_accepted_email,
+    send_request_declined_email,
+    send_rider_cancelled_email,
+    send_rider_removed_email,
+)
 from app.errors import error_response
 from app.extensions import db
 from app.models import SEAT_HOLDING_STATUSES, Ride, RideRequest
@@ -101,7 +108,7 @@ def request_seat(ride_id):
         db.session.rollback()
         return error_response(409, "ALREADY_REQUESTED", "You already requested a seat on this ride.")
 
-    # TODO (emails task): email the driver about the new request (E3).
+    send_new_request_email(req)
     return jsonify({"request": request_to_dict(req)}), 201
 
 
@@ -129,7 +136,7 @@ def cancel_request(request_id):
     req.status = "cancelled"
     db.session.commit()
 
-    # TODO (emails task): email the driver that the rider cancelled (E6).
+    send_rider_cancelled_email(req)
     return jsonify({"request": request_to_dict(req)}), 200
 
 
@@ -203,7 +210,7 @@ def accept_request(request_id):
     req.status = "accepted"
     db.session.commit()
 
-    # TODO (emails task): email the rider that their request was accepted.
+    send_request_accepted_email(req)
     return jsonify({"request": request_to_dict(req)}), 200
 
 
@@ -223,7 +230,7 @@ def decline_request(request_id):
     req.status = "declined"
     db.session.commit()
 
-    # TODO (emails task): email the rider that their request was declined.
+    send_request_declined_email(req)
     return jsonify({"request": request_to_dict(req)}), 200
 
 
@@ -250,5 +257,5 @@ def remove_rider(request_id):
     req.status = "removed"
     db.session.commit()
 
-    # TODO (emails task): email the rider that they were removed from the ride.
+    send_rider_removed_email(req)
     return jsonify({"request": request_to_dict(req)}), 200
