@@ -16,7 +16,7 @@ import "./RideCompleted.css";
 //   "driver": { "id": 3, "name": "Johnny Appleseed" },
 //   "my_request": { "id": 15, "status": "accepted" } }
 //
-// status: rides.status (open, full, cancelled, completed)
+// status: rides.status (open, cancelled, completed)
 // my_request: the logged-in rider's ride_requests row (null if they never asked)
 // my_request.status: pending, accepted, declined, cancelled, removed, completed
 //

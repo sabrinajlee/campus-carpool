@@ -1,14 +1,17 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getMyVehicle } from "../api";
 import { Button, NumberStepper, PageHeader, TextInput } from "../components";
 import "./PostRide.css";
 
 // Step 1 of "Post a ride". Sends the trip to step 2 (PickupDropoff.jsx) as
 // navigate("/post/pickup", { state: { origin, destination, depart_at, arrive_at, max_seats, price_per_seat } })
 // Field names match the POST /api/rides body in docs/api-spec.md. Nothing is saved until step 2.
+// Seats start at the vehicle's seats (GET /api/me/vehicle); the driver can change them for this trip.
 
 const MIN_SEATS = 1;
 const MAX_SEATS = 7;
+const DEFAULT_SEATS = 3; // until the vehicle loads, or if there isn't one
 
 function todayString() {
   const now = new Date();
@@ -26,7 +29,7 @@ function initialForm(draft) {
     date,
     departTime: departTime.slice(0, 5),
     arriveTime: draft?.arrive_at?.split("T")[1]?.slice(0, 5) ?? "",
-    seats: draft?.max_seats ?? 3,
+    seats: draft?.max_seats ?? DEFAULT_SEATS,
     price: draft?.price_per_seat !== undefined ? String(draft.price_per_seat) : "",
   };
 }
@@ -67,6 +70,23 @@ export default function PostRide() {
   const [form, setForm] = useState(() => initialForm(location.state));
   const [errors, setErrors] = useState({});
   const [priceFocused, setPriceFocused] = useState(false);
+  // Don't overwrite seats the driver already picked (or brought back from step 2).
+  const seatsChosen = useRef(location.state?.max_seats !== undefined);
+
+  useEffect(() => {
+    if (seatsChosen.current) return;
+    let active = true;
+    getMyVehicle()
+      .then((vehicle) => {
+        if (active && vehicle && !seatsChosen.current) {
+          setForm((prev) => ({ ...prev, seats: vehicle.seats }));
+        }
+      })
+      .catch(() => {}); // keep the default; posting still works
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function update(field) {
     return (e) => {
@@ -149,7 +169,10 @@ export default function PostRide() {
           label="Available seats"
           title="Passengers"
           value={form.seats}
-          onChange={(seats) => setForm((prev) => ({ ...prev, seats }))}
+          onChange={(seats) => {
+            seatsChosen.current = true;
+            setForm((prev) => ({ ...prev, seats }));
+          }}
           min={MIN_SEATS}
           max={MAX_SEATS}
           decreaseLabel="Remove a seat"

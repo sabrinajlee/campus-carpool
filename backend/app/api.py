@@ -6,7 +6,7 @@ from flask_login import current_user, login_required
 
 from app.errors import error_response
 from app.extensions import db
-from app.models import Ride
+from app.models import SEAT_HOLDING_STATUSES, Ride
 
 api_bp = Blueprint("api", __name__)
 
@@ -65,11 +65,10 @@ def _parse_seats(value):
 
 def _ride_to_dict(ride, viewer):
     """The ride object from docs/api-spec.md, as seen by `viewer`.
-    Driver contact and vehicle are only filled in for the driver and accepted riders."""
-    accepted = sum(1 for r in ride.ride_requests if r.status == "accepted")
+    Driver contact and vehicle are only filled in for the driver and riders holding a seat."""
     is_own = ride.driver_id == viewer.id
     mine = next((r for r in ride.ride_requests if r.rider_id == viewer.id), None)
-    can_see_contact = is_own or (mine is not None and mine.status == "accepted")
+    can_see_contact = is_own or (mine is not None and mine.status in SEAT_HOLDING_STATUSES)
     driver = ride.driver
 
     return {
@@ -81,7 +80,7 @@ def _ride_to_dict(ride, viewer):
         "pickup_point": ride.pickup_point,
         "dropoff_point": ride.dropoff_point,
         "max_seats": ride.max_seats,
-        "seats_left": max(ride.max_seats - accepted, 0),
+        "seats_left": ride.seats_left,
         "price_per_seat": f"{ride.price_per_seat:.2f}",
         "notes": ride.notes,
         "status": ride.status,

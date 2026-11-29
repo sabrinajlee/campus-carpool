@@ -213,7 +213,7 @@ The driver's view replaces Your driver, Pickup & drop-off and the vehicle with *
 
 ### Statuses and emails
 
-**Ride status:** `open`, `full`, `cancelled`, `completed`.
+**Ride status:** `open`, `cancelled`, `completed`. There's no `full` status: a ride is full when `seats_left` is 0 (Explore hides it, Ride details shows "Ride full", the Driving tab shows "Seats Filled").
 
 **Request status:** `pending`, `accepted`, `declined`, `cancelled`, `removed` (the driver took an accepted rider off) and `completed` (the rider confirmed the trip). A ride the driver cancelled is shown from the ride's `status`.
 
