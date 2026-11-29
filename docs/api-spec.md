@@ -104,7 +104,7 @@ Sends a new verification link.
 | 401 | `INVALID_CREDENTIALS` | wrong email or password |
 | 403 | `EMAIL_NOT_VERIFIED` | account exists but email not verified yet (show a "Resend link" option) |
 
-### POST `/auth/logout` 🔒
+### POST `/auth/logout`
 
 **200** `{ "message": "Logged out." }`
 
