@@ -263,9 +263,9 @@ All filters are optional. `destination` matches part of the name, ignoring case.
 
 **200** `{ "ride": {...} }` · **404** `NOT_FOUND` (Ride details then goes to `/error`)
 
-### PATCH `/rides/<id>/cancel` 🔒 (draft)
+### PATCH `/rides/<id>/cancel` 🔒
 
-Driver only. Sets the ride to `cancelled`, hides it from Explore, and emails every pending and accepted rider. The requests on it keep their status: pages show the cancellation from the ride's `status`. **200** `{ "ride": {...} }`
+Driver only. No body. Sets the ride to `cancelled`, which hides it from Explore. The requests on it keep their status: pages show the cancellation from the ride's `status`. **200** `{ "ride": {...} }`. It will email every pending and accepted rider; that email isn't sent yet (see [Emails](#emails-draft)).
 
 | Status | Code | When |
 |---|---|---|
@@ -292,17 +292,17 @@ A rider who **cancelled** can request the same ride again: the old request goes 
 
 ### GET `/rides/<id>/requests` 🔒
 
-Driver of that ride only (**403** `FORBIDDEN` otherwise). Pending, accepted and completed requests, for the Requests and Confirmed Riders lists on Ride details (completed riders still hold their seat and can't be removed).
+Driver of that ride only (**403** `FORBIDDEN` otherwise, **404** `NOT_FOUND` when there's no ride with that id). Pending, accepted and completed requests, oldest first, for the Requests and Confirmed Riders lists on Ride details (completed riders still hold their seat and can't be removed).
 
 **200**
 ```json
 { "requests": [
-    { "id": 31, "status": "pending",  "rider": { "id": 20, "name": "Iris Lucky",  "phone": null, "email": null } },
-    { "id": 32, "status": "accepted", "rider": { "id": 21, "name": "Alex Morgan", "phone": "(647) 787-9872", "email": "amorgan2@uwo.ca" } }
+    { "id": 31, "ride_id": 9, "status": "pending",  "rider": { "id": 20, "name": "Iris Lucky",  "phone": null, "email": null } },
+    { "id": 32, "ride_id": 9, "status": "accepted", "rider": { "id": 21, "name": "Alex Morgan", "phone": "(647) 787-9872", "email": "amorgan2@uwo.ca" } }
 ] }
 ```
 
-`phone` and `email` are only filled in for accepted riders.
+`phone` and `email` are only filled in for accepted and completed riders.
 
 ### Status changes
 
@@ -310,7 +310,9 @@ No body. Each returns **200** `{ "request": {...} }` in the same shape as `GET /
 
 Rules for the ride itself, so a ride that's over can't change:
 - Once the ride has left (`depart_at` has passed), `accept`, `decline`, `remove` and `cancel` return **409** `INVALID_STATUS` "This ride has already left." `complete` is the opposite: it's only allowed after departure.
-- On a cancelled ride, `accept`, `decline`, `remove` and `complete` return **409** `INVALID_STATUS`. A rider can still cancel their own request.
+- On a cancelled ride, `accept`, `decline`, `remove` and `complete` return **409** `INVALID_STATUS` "This ride was cancelled." A rider can still cancel their own request.
+- `complete` before departure returns **409** `INVALID_STATUS` "This ride hasn't left yet."
+- The rider emails in the table aren't sent yet (see [Emails](#emails-draft)).
 
 | Endpoint | Who | From | To | Also |
 |---|---|---|---|---|
