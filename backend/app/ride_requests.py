@@ -1,8 +1,8 @@
 """Seat requests: a rider asks for a seat on a ride, and the request then moves
 through its statuses (docs/api-spec.md, "Ride requests").
 
-This file has the rider side: request a seat, cancel my request.
-The driver side (accept, decline, remove) and complete go here too, below.
+Rider side: request a seat, cancel or complete my request.
+Driver side: list the requests on my ride, accept, decline, remove.
 Seat changes lock the ride with Ride.get_for_update() and read ride.seats_left /
 ride.is_full (models.py), so there is no stored "full" status to keep in sync.
 """
@@ -40,6 +40,25 @@ def request_to_dict(req):
 
 def has_departed(ride):
     return ride.depart_at <= datetime.now(timezone.utc)
+
+
+def _closed_ride_error(ride):
+    """409 when the driver can't change requests on this ride anymore, else None."""
+    if ride.status == "cancelled":
+        return error_response(409, "INVALID_STATUS", "This ride was cancelled.")
+    if has_departed(ride):
+        return error_response(409, "INVALID_STATUS", "This ride has already left.")
+    return None
+
+
+def _driver_request(request_id):
+    """(request, None) for the driver of the request's ride, else (None, error response)."""
+    req = db.session.get(RideRequest, request_id)
+    if req is None:
+        return None, error_response(404, "NOT_FOUND", "That request doesn't exist.")
+    if req.ride.driver_id != current_user.id:
+        return None, error_response(403, "FORBIDDEN", "This isn't your ride.")
+    return req, None
 
 
 # ---------- rider ----------
@@ -111,4 +130,125 @@ def cancel_request(request_id):
     db.session.commit()
 
     # TODO (emails task): email the driver that the rider cancelled (E6).
+    return jsonify({"request": request_to_dict(req)}), 200
+
+
+@requests_bp.patch("/requests/<int:request_id>/complete")
+@login_required
+def complete_request(request_id):
+    """Was your ride completed? → Completed!. Rider only, after the ride has left.
+    accepted → completed. The rider keeps their seat, so nothing is locked."""
+    req = db.session.get(RideRequest, request_id)
+    if req is None:
+        return error_response(404, "NOT_FOUND", "That request doesn't exist.")
+    if req.rider_id != current_user.id:
+        return error_response(403, "FORBIDDEN", "This isn't your request.")
+    if req.status != "accepted":
+        return error_response(409, "INVALID_STATUS", "Only an accepted ride can be completed.")
+    if req.ride.status == "cancelled":
+        return error_response(409, "INVALID_STATUS", "This ride was cancelled.")
+    if not has_departed(req.ride):
+        return error_response(409, "INVALID_STATUS", "This ride hasn't left yet.")
+
+    req.status = "completed"
+    db.session.commit()
+    return jsonify({"request": request_to_dict(req)}), 200
+
+
+# ---------- driver ----------
+
+@requests_bp.get("/rides/<int:ride_id>/requests")
+@login_required
+def list_ride_requests(ride_id):
+    """Ride details, driver's view → Requests and Confirmed Riders lists. Driver only.
+    Pending, accepted and completed requests, oldest first."""
+    ride = db.session.get(Ride, ride_id)
+    if ride is None:
+        return error_response(404, "NOT_FOUND", "That ride doesn't exist.")
+    if ride.driver_id != current_user.id:
+        return error_response(403, "FORBIDDEN", "This isn't your ride.")
+
+    reqs = (
+        RideRequest.query.filter(
+            RideRequest.ride_id == ride.id,
+            RideRequest.status.in_(("pending", "accepted", "completed")),
+        )
+        .order_by(RideRequest.created_at.asc(), RideRequest.id.asc())
+        .all()
+    )
+    return jsonify({"requests": [request_to_dict(r) for r in reqs]}), 200
+
+
+@requests_bp.patch("/requests/<int:request_id>/accept")
+@login_required
+def accept_request(request_id):
+    """Ride details (driver) → accept. pending → accepted, taking one seat."""
+    req, error = _driver_request(request_id)
+    if error:
+        return error
+
+    ride = Ride.get_for_update(req.ride_id)  # lock the ride while its seats change
+    db.session.refresh(req)  # read the status again now that the ride is locked
+    if req.status != "pending":
+        db.session.rollback()
+        return error_response(409, "INVALID_STATUS", "This request isn't pending anymore.")
+    error = _closed_ride_error(ride)
+    if error:
+        db.session.rollback()
+        return error
+    if ride.is_full:
+        db.session.rollback()
+        return error_response(409, "NO_SEATS_LEFT", "No seats left on this ride.")
+
+    req.status = "accepted"
+    db.session.commit()
+
+    # TODO (emails task): email the rider that their request was accepted.
+    return jsonify({"request": request_to_dict(req)}), 200
+
+
+@requests_bp.patch("/requests/<int:request_id>/decline")
+@login_required
+def decline_request(request_id):
+    """Ride details (driver) → decline. pending → declined. No seat changes."""
+    req, error = _driver_request(request_id)
+    if error:
+        return error
+    if req.status != "pending":
+        return error_response(409, "INVALID_STATUS", "This request isn't pending anymore.")
+    error = _closed_ride_error(req.ride)
+    if error:
+        return error
+
+    req.status = "declined"
+    db.session.commit()
+
+    # TODO (emails task): email the rider that their request was declined.
+    return jsonify({"request": request_to_dict(req)}), 200
+
+
+@requests_bp.patch("/requests/<int:request_id>/remove")
+@login_required
+def remove_rider(request_id):
+    """Ride details (driver) → remove (after the confirm dialog). accepted → removed.
+    The seat goes back to the ride."""
+    req, error = _driver_request(request_id)
+    if error:
+        return error
+
+    ride = Ride.get_for_update(req.ride_id)  # lock the ride while its seats change
+    db.session.refresh(req)  # read the status again now that the ride is locked
+    if req.status != "accepted":
+        db.session.rollback()
+        return error_response(409, "INVALID_STATUS", "Only a confirmed rider can be removed.")
+    error = _closed_ride_error(ride)
+    if error:
+        db.session.rollback()
+        return error
+
+    # The seat is freed automatically: seats_left counts seat-holding requests.
+    req.status = "removed"
+    db.session.commit()
+
+    # TODO (emails task): email the rider that they were removed from the ride.
     return jsonify({"request": request_to_dict(req)}), 200

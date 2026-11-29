@@ -8,6 +8,7 @@ from sqlalchemy import func
 from app.errors import error_response
 from app.extensions import db
 from app.models import SEAT_HOLDING_STATUSES, Ride
+from app.ride_requests import has_departed
 
 api_bp = Blueprint("api", __name__)
 
@@ -180,6 +181,28 @@ def get_ride(ride_id):
     ride = db.session.get(Ride, ride_id)
     if ride is None:
         return error_response(404, "NOT_FOUND", "That ride doesn't exist.")
+    return jsonify({"ride": _ride_to_dict(ride, current_user)}), 200
+
+
+@api_bp.patch("/rides/<int:ride_id>/cancel")
+@login_required
+def cancel_ride(ride_id):
+    """Ride details (driver) → Cancel ride → Ride cancelled. Driver only.
+    The requests keep their statuses: pages read the cancellation from ride.status."""
+    ride = db.session.get(Ride, ride_id)
+    if ride is None:
+        return error_response(404, "NOT_FOUND", "That ride doesn't exist.")
+    if ride.driver_id != current_user.id:
+        return error_response(403, "FORBIDDEN", "This isn't your ride.")
+    if ride.status == "cancelled":
+        return error_response(409, "INVALID_STATUS", "This ride is already cancelled.")
+    if has_departed(ride):
+        return error_response(409, "INVALID_STATUS", "This ride has already left.")
+
+    ride.status = "cancelled"
+    db.session.commit()
+
+    # TODO (emails task): email every rider whose request is pending or accepted that the ride was cancelled.
     return jsonify({"ride": _ride_to_dict(ride, current_user)}), 200
 
 
