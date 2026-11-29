@@ -42,17 +42,17 @@ Use these page titles everywhere (Figma frames, tickets, branch names) so everyo
 | Request sent | `/rides/:id/requested` | `pages/RequestSent.jsx` | No | Terminal confirmation: "Request sent!", summary with "Request pending", My trips and Back to explore. Back must not resubmit. | Button, StatusBadge, ConfirmationLayout, TripSummaryCard | |
 | Ride cancelled | `/rides/:id/cancelled` | `pages/RideCancelled.jsx` | No | Terminal confirmation after a cancel. Copy depends on who cancelled: rider sees "Driver will be notified", driver sees "Riders will be notified". Pass who cancelled in `navigate` state. My trips and Back to explore. | Button, ConfirmationLayout, TripSummaryCard | |
 | Was your ride completed? | `/rides/:id/complete` | `pages/RideCompleted.jsx` | No | Opens instead of Ride details when a trip in My trips is in the past. Completed! records the completion and goes to My trips. My trips and Back to explore skip it, and it shows again next time. Needs `PATCH /requests/<id>/complete` in the backend. | Button (success), ConfirmationLayout, TripSummaryCard | |
-| Post a ride | `/post` | `pages/PostRide.jsx` | Yes | Step 1 of 2: leaving from, going to, date, departure time, estimated arrival, seats (1 to 7), price per seat (CAD). Continue to pickup details. Users without a vehicle see the "add a vehicle first" dialog instead. | PageHeader, TextInput, Button, NumberStepper, *ConfirmDialog* | |
+| Post a ride | `/post` | `pages/PostRide.jsx` | Yes | Step 1 of 2: leaving from, going to, date, departure time, estimated arrival, seats (1 to 7), price per seat (CAD). Continue to pickup details. Users without a vehicle see an "add your vehicle" notice and button instead of the form. | PageHeader, TextInput, Button, NumberStepper, Alert | |
 | Pickup & drop-off | `/post/pickup` | `pages/PickupDropoff.jsx` | Yes | Step 2 of 2: pickup location, drop-off location, optional notes, trip summary, Post ride. Creates the trip, guarded against double taps. | PageHeader (showBack), TextInput (multiline), Card (soft), Button, Alert | |
 | Ride posted | `/rides/:id/posted` | `pages/RidePosted.jsx` | No | Terminal confirmation: "Ride Posted!", summary, "You'll see requests under My trips". My trips (Driving tab) and Back to explore. | Button, ConfirmationLayout, TripSummaryCard | |
 | My trips | `/trips` | `pages/MyTrips.jsx` | Yes | Riding and Driving tabs. Upcoming trip cards with status badges. Riding cards open Ride details (or Was your ride completed? if past). Driving cards show request counts and passengers and open Ride details (the driver's view). | PageHeader, StatusBadge, Card, Button, *EmptyState*, *InlineError* | |
 | Messages | `/messages` | `pages/Messages.jsx` | Yes | Later feature. For now it shows a "Coming soon" card explaining that riders and drivers use the phone and email on Ride details once a request is accepted. | PageHeader, Card | |
 | My profile | `/profile` | `pages/Profile.jsx` | Yes | Initials, name, "Verified Western student", rows for Basic information and Car details, placeholder rows for ride history and connections ("Coming soon"), red Logout button. | PageHeader, Button (danger), Avatar (lg) | |
 | Basic information | `/profile/basic-info` | `pages/BasicInfo.jsx` | Yes, hidden during onboarding | School email (read-only), full name (set once, read-only after), phone number (editable). During onboarding the button says Continue and goes to Explore. From Profile it says Save Changes and returns to Profile. | PageHeader (showBack), TextInput (helper, read-only), Button, *Toast* | |
-| Car details | `/profile/vehicle` | `pages/CarDetails.jsx` | Yes, hidden during onboarding | Make, model, colour, licence plate, seats stepper (default 3), preview of what accepted riders see. Same page for onboarding, the "add a vehicle first" dialog and Profile. Skip for now shows only during onboarding. Where Save goes is in [Onboarding](#onboarding). | PageHeader (showBack), TextInput, Button, NumberStepper, VehicleCard | |
+| Car details | `/profile/vehicle` | `pages/CarDetails.jsx` | Yes, hidden during onboarding | Make, model, colour, licence plate, seats stepper (default 3), preview of what accepted riders see. Same page for onboarding, Post a ride's "add your vehicle" notice and Profile. Skip for now shows only during onboarding. Where Save goes is in [Onboarding](#onboarding). | PageHeader (showBack), TextInput, Button, NumberStepper, VehicleCard | |
 | Error / not found | `/error` and any unknown URL (`*`) | `pages/ErrorPage.jsx` | No | "Something went wrong." Report a problem (placeholder) and Back to home (Explore, or Login if logged out). Only for failures the user can't fix on the spot. A failed list or form shows an inline error with Retry instead. | Button, ConfirmationLayout | |
 
-**Not routed:** Ride history and Connections are later features (rows on My profile only). Settings and Public profile were cut. Manage requests was merged into Ride details: the driver manages requests on `/rides/:id`. The confirm cancel and "add a vehicle first" dialogs are `ConfirmDialog` states of the pages that open them.
+**Not routed:** Ride history and Connections are later features (rows on My profile only). Settings and Public profile were cut. Manage requests was merged into Ride details: the driver manages requests on `/rides/:id`. The confirm cancel dialog is a `ConfirmDialog` state of the page that opens it.
 
 **Login:** every route except `/login`, `/signup`, `/check-email`, `/forgot-password`, `/reset-password` and `/error` is inside `RequireAuth`, including all four `/rides/:id/...` confirmation screens (they load the ride from a login-only endpoint).
 
@@ -99,7 +99,7 @@ Car details is also opened from two other places. Pass where to go next as `?nex
 | Opened from | URL | Save goes to |
 |---|---|---|
 | Onboarding | `/profile/vehicle` | `/profile/basic-info` |
-| "Add a vehicle first" dialog on `/post` | `/profile/vehicle?next=/post` | `/post` |
+| "Add your vehicle" notice on `/post` | `/profile/vehicle?next=/post` | `/post` |
 | My profile | `/profile/vehicle` | `/profile` |
 
 Travel preferences isn't saved anywhere. The backend has no driver or rider roles.
@@ -125,7 +125,7 @@ Travel preferences isn't saved anywhere. The backend has no driver or rider role
 
 ### Post a ride (driver)
 
-- Tap **+** in the nav. No vehicle on the account: the "add a vehicle first" dialog opens, with Add vehicle → `/profile/vehicle?next=/post`, or Not now.
+- Tap **+** in the nav. No vehicle on the account: `/post` shows an "add your vehicle" notice instead of the form, with Add your vehicle → `/profile/vehicle?next=/post`.
 - `/post` and `/post/pickup` are one form split over two screens. Pass step 1's data with
   `navigate("/post/pickup", { state: formData })` and read it with `useLocation().state`.
   The back arrow on step 2 returns to `/post` with the fields kept.
@@ -160,7 +160,7 @@ Every call is a function in `src/api.js` (details in `docs/api-spec.md`). `:id` 
 | Sign up | `/signup` → `POST /auth/signup` → `/check-email` (state: `email`) → email link `GET /auth/verify/<token>` → `/login?verify=...` → `POST /auth/login` → `/` |
 | Onboarding | `/` (Travel preferences) → "I can drive": `/profile/vehicle` → `PUT /me/vehicle` (or Skip) → `/profile/basic-info` → `PATCH /me` → `setUser(user)` in `AuthContext` → `/` (Explore) |
 | Find and request | `/` → `GET /rides?destination=&departs_after=&departs_before=` → `/rides/:id` → `GET /rides/:id` → `POST /rides/:id/requests` → `/rides/:id/requested` (state: `{ ride }`) → `/trips` or `/` |
-| Post a ride | `/post` → `GET /me/vehicle` (none: dialog → `/profile/vehicle?next=/post`) → `/post/pickup` (state: step 1 data) → `POST /rides` → `/rides/:id/posted` (state: `{ ride }`) → `/trips?tab=driving` or `/` |
+| Post a ride | `/post` → `GET /me/vehicle` (none: notice → `/profile/vehicle?next=/post`) → `/post/pickup` (state: step 1 data) → `POST /rides` → `/rides/:id/posted` (state: `{ ride }`) → `/trips?tab=driving` or `/` |
 | Handle requests | `/trips?tab=driving` → `/rides/:id` (driver's view, `ride.is_own`) → `GET /rides/:id` + `GET /rides/:id/requests` → `PATCH /requests/:rid/accept`, `/decline` or `/remove` (confirm first) → stays on the page and updates the lists and seats |
 | Driver cancels | `/rides/:id` (driver's view) → confirm → `PATCH /rides/:id/cancel` → `/rides/:id/cancelled` (state: `{ cancelledBy: "driver", ride }`) → `/trips?tab=driving` |
 | Rider cancels | `/trips` → `/rides/:id` → confirm → `PATCH /requests/:rid/cancel` → `/rides/:id/cancelled` (state: `{ cancelledBy: "rider", ride }`) → `/trips` |
@@ -178,7 +178,7 @@ Every call is a function in `src/api.js` (details in `docs/api-spec.md`). `:id` 
 1. **Navigation.** Five bottom nav items: Explore, My trips, + Post ride, Messages ("Coming soon"), Profile. Highlight the active item. The nav is hidden on auth, onboarding and confirmation screens.
 2. **Privacy is enforced by the server.** Phone, email, vehicle and plate are only returned after a request is accepted. Riders and drivers use the contact info to arrange exact meetup details. Pickup and drop-off points are public. The rider sees the driver's contact and vehicle, and the driver sees the rider's contact. There are no public profile pages. Hiding fields in the UI is not enough.
 3. **No roles.** The backend has no driver or rider roles. Anyone can request or post. Travel preferences only decides whether Car details shows during onboarding.
-4. **A vehicle is required to post.** Anyone without one sees the "add a vehicle first" dialog when tapping +. The server also refuses a ride with no vehicle.
+4. **A vehicle is required to post.** Anyone without one sees the "add your vehicle" notice on `/post` instead of the form. The server also refuses a ride with no vehicle.
 5. **Seat counting.** Accepting a request lowers seats left in one atomic step, and cancelling or removing an accepted rider gives the seat back. A ride with 0 seats is Full and hidden from Explore. Seats per ride are 1 to 7.
 6. **Confirmation screens are terminal.** `/rides/:id/requested`, `/cancelled`, `/posted` and `/complete` must not let the browser back button resubmit a form. Use `navigate(..., { replace: true })` to get there.
 7. **Every list needs loading, empty and error states.** These are the most commonly forgotten part.
@@ -296,7 +296,7 @@ Roughly in build order. "Used on" helps decide who builds it first.
 | Component | What it is | Used on |
 |---|---|---|
 | `Logo` | Placeholder circle and wordmark | Login, Sign up |
-| `ConfirmDialog` | Title, body, two buttons. Covers confirm cancel (rider and driver copy) and add a vehicle first | Ride details (cancel ride, remove rider), Post a ride |
+| `ConfirmDialog` | Title, body, two buttons. Covers confirm cancel (rider and driver copy) | Ride details (cancel ride, remove rider) |
 | `FilterSheet` | Bottom sheet with filters (not designed yet) | Explore |
 | `EmptyState` | Icon, message, optional button | Every list |
 | `InlineError` | Message with Retry when a list or form fails | Every list and form |
