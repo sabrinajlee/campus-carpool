@@ -9,7 +9,7 @@ import "./Profile.css";
 // The user comes from the auth context, which loads GET /api/auth/me:
 //
 // { "user": { "id": 1, "name": "Jane Doe", "email": "jane@uwo.ca",
-//             "is_verified": true, "contact_pref": "email", "phone": "519-555-0123" } }
+//             "is_verified": true, "contact_pref": "email", "phone": "5195550123" } }
 //
 // Logout calls POST /api/auth/logout (through the auth context), then goes to /login.
 

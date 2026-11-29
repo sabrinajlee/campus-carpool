@@ -23,6 +23,16 @@ export function formatPrice(value) {
   return `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 }
 
+// "6475550123" -> "(647) 555-0123". The API stores phone numbers as 10 digits.
+// Also accepts 11 digits starting with 1 ("16475550123"). Anything else is shown as is.
+export function formatPhone(value) {
+  if (!value) return "";
+  let digits = String(value).replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  if (digits.length !== 10) return String(value);
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 function toDate(value) {
   if (!value) return null;
   const date = new Date(value);
