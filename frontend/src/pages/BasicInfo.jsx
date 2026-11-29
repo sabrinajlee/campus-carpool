@@ -57,15 +57,15 @@ export default function BasicInfo() {
     try {
       setUser(await updateMe(body));
       navigate(onboarding ? "/" : "/profile", { replace: onboarding });
-    } catch {
-      setSubmitError("Couldn't save your details. Try again.");
+    } catch (err) {
+      setSubmitError(err.message || "Couldn't save your details. Try again.");
       setSubmitting(false);
     }
   }
 
   return (
     <main className="page basic-info-page">
-      <PageHeader title="Basic Information" showBack />
+      <PageHeader title="Basic Information" showBack={!onboarding} />
       <p className="basic-info-intro">
         Your name will be visible in rides you post, other details are only visible to accepted riders.
       </p>
