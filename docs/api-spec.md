@@ -151,9 +151,20 @@ Phone, email and the vehicle are only returned once a request is **accepted** (a
 
 ### PATCH `/me` 🔒
 
-Updates the logged-in user. Only the fields sent are changed. `name` is accepted only while `phone` is still `null` (onboarding); after that the name is read-only.
+Updates the logged-in user. Only `name` and `phone` are read, and only the ones sent are changed; anything else (`email`, `is_verified`, `contact_pref`, …) is ignored.
 
 **Request** `{ "name": "Jane Doe", "phone": "5195550123" }` · **200** `{ "user": { ...same as /auth/me... } }`
+
+- `phone`: non-digits are removed, then it must be 10 digits (11 starting with `1` also works; the `1` is dropped). It is **stored as 10 digits**, e.g. `"5195550123"`; the frontend formats it with `formatPhone`. It can never be cleared (`null` or `""` is rejected), because `phone == null` means the user is still onboarding.
+- `name`: trimmed, 1 to 100 characters. It can only change while the **stored** phone is still `null`, so the onboarding request (name and phone together) works. After that, sending the same name does nothing and a different one is `NAME_LOCKED`.
+
+All fields are checked before anything is saved, so a failed request changes nothing.
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `MISSING_FIELDS` | Neither `name` nor `phone` is sent ("Nothing to update."), the phone isn't a 10-digit number, or the name is empty or over 100 characters |
+| 400 | `NAME_LOCKED` | The user already has a phone and sends a different name |
+| 401 | `NOT_LOGGED_IN` | No session |
 
 The frontend puts the returned user in `AuthContext`, which is how onboarding ends (`user.phone` is no longer `null`).
 
