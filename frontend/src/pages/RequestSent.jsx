@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getRide } from "../api";
 import { Button, Card, ConfirmationLayout, StatusBadge, TripSummaryCard } from "../components";
+import { formatName } from "../format";
 import "./RequestSent.css";
 
 // Request sent: terminal confirmation after "Request a seat" on Ride details.
@@ -42,7 +43,7 @@ const SAMPLE_RIDE = {
 // "Alex will review your request to join the ride to Toronto."
 function subtitleFor(ride) {
   if (!ride) return "The driver will review your request.";
-  const driver = ride.driver?.name?.split(" ")[0] || "The driver";
+  const driver = formatName(ride.driver?.name).split(" ")[0] || "The driver";
   return `${driver} will review your request to join the ride to ${ride.destination}.`;
 }
 

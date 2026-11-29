@@ -644,6 +644,7 @@ textarea.field__input {
 
 .vehicle-card__name {
   font-weight: 600;
+  text-transform: uppercase; /* "SILVER HONDA CIVIC", like the plate */
 }
 
 .vehicle-card__seats {
