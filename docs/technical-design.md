@@ -54,6 +54,6 @@ flowchart LR
 
 ## Privacy
 
-- Collected: name, school email, password hash, optional photo, optional phone.
+- Collected: name, school email, password hash, optional photo, phone number (required, editable).
 - Phone / contact info is shown only to matched riders/drivers.
 - Passwords are never stored in plain text.

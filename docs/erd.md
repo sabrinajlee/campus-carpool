@@ -90,6 +90,8 @@ Enforced in application code (not possible as a simple DB constraint):
 
 - Table is `users`, not `user`: `user` is a reserved word in PostgreSQL.
 - Model is `RideRequest`, not `Request`, to avoid confusion with Flask's `request`.
+- `users.phone` is required in the app but nullable in the database: it stays `null` until the user finishes onboarding (Basic information), and the frontend uses `phone IS NULL` to mean "still onboarding". Once set it can be edited but never cleared. Stored as 10 digits (`6475550123`); the frontend formats it for display.
+- `users.contact_pref` is unused: there is no contact preference choice, and every user keeps the default `email`. Accepted riders and drivers see both phone and email.
 - Pricing is per seat only for the MVP (split pricing is a later feature).
 - Rides have no `vehicle_id`: a ride shows the driver's current vehicle.
 - Times are stored with time zone (`timestamptz`).
