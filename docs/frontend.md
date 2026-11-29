@@ -256,7 +256,7 @@ The driver's view replaces Your driver, Pickup & drop-off and the vehicle with *
 | Car details | Save vehicle | Make, model, colour and plate filled, seats 1 to 7 | Seats default to 3, so that field starts valid. From Profile, also needs something to have changed. |
 | Basic information | Continue / Save Changes | Full name and phone number filled and valid | From Profile the name is read-only, so Save also needs the phone number to have changed. |
 | Ride details | Request a seat | The ride has a seat left | When full it's replaced by a greyed "Ride full". Hidden on your own ride. An unfinished profile opens a prompt instead of disabling it. |
-| Post a ride | Continue to pickup details | All fields filled and valid | Date not in the past, arrival after departure, origin differs from destination, seats not above the vehicle's seats, price a number of 0 or more. |
+| Post a ride | Continue to pickup details | All fields filled and valid | Date not in the past, arrival after departure, origin differs from destination, seats 1 to 7 (they start at the vehicle's seats, but that's only a default, so they can go above it), price more than $0 with at most 2 decimal places. |
 | Pickup & drop-off | Post ride | Pickup and drop-off filled | Notes are optional. |
 | Ride details (driver) | Accept | The ride still has a seat left | Otherwise greyed with "No seats left". Decline stays active. |
 | Confirm dialog | Confirm cancel | Never disabled | Disabled with loading after the tap. |

@@ -23,6 +23,7 @@ import {
     removeRider,
     requestSeat,
 } from "../api";
+import { formatPhone } from "../format";
 import "./RideDetails.css";
 
 // Ride details (/rides/:id). One page for every situation in docs/frontend.md
@@ -160,7 +161,7 @@ const REQUEST_ACTIONS = {
 
 // "(647) 765-9872 or amorgan@uwo.ca", or whichever one the person has.
 function formatContact(person) {
-    return [person?.phone, person?.email].filter(Boolean).join(" or ");
+    return [formatPhone(person?.phone), person?.email].filter(Boolean).join(" or ");
 }
 
 const firstName = (name) => name.split(" ")[0];
