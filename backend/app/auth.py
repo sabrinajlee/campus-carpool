@@ -112,8 +112,8 @@ def login():
 
 
 @auth_bp.post("/logout")
-@login_required
 def logout():
+    # No @login_required: logging out with an expired or missing session still succeeds
     logout_user()
     return jsonify({"message": "Logged out."}), 200
 
