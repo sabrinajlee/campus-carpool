@@ -122,7 +122,7 @@ Who is logged in right now. Call this when the app loads to know if the user is 
 | GET | `/me/vehicle` | My vehicle, or `null` | `getMyVehicle` | Car details (Post a ride's vehicle check, not built yet) | 🔒 |
 | PUT | `/me/vehicle` | Create or replace my vehicle | `saveMyVehicle` | Car details | 🔒 |
 | GET | `/me/trips` | My trips: driving + riding | `getMyTrips` | My trips | 🔒 |
-| GET | `/rides?destination=&departs_after=&departs_before=` | Search open rides (hides full, cancelled, past) | `searchRides` | Explore | 🔒 |
+| GET | `/rides?destination=&departs_after=&departs_before=` | Search open rides (hides cancelled, past and full) | `searchRides` | Explore | 🔒 |
 | POST | `/rides` | Post a ride | `postRide` | Pickup & drop-off | 🔒 |
 | GET | `/rides/<id>` | One ride, as seen by the logged-in user | `getRide` | Ride details, Was your ride completed?, the confirmation screens | 🔒 |
 | PATCH | `/rides/<id>/cancel` | Cancel my ride (driver) | `cancelRide` | Ride details (driver) | 🔒 |
@@ -209,15 +209,11 @@ Every endpoint that returns a ride uses this shape, as seen by the logged-in use
 
 ### GET `/rides?destination=&departs_after=&departs_before=` 🔒
 
-<<<<<<< HEAD
-All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without full, cancelled or past rides (at most 100). The user's own rides are included (`is_own: true`).
+All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without cancelled or past rides, or rides with `seats_left` 0 (at most 100). The user's own rides are included (`is_own: true`).
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `INVALID_FILTER` | `departs_after` or `departs_before` isn't an ISO time |
-=======
-All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without cancelled or past rides, or rides with `seats_left` 0.
->>>>>>> origin/main
 
 ### POST `/rides` 🔒
 

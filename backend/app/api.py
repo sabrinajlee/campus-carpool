@@ -212,7 +212,7 @@ def search_rides():
 
     rides = query.order_by(Ride.depart_at.asc()).limit(100).all()
     results = [_ride_to_dict(ride, current_user) for ride in rides]
-    # A ride with every seat accepted should already be "full"; this also hides any that slipped through.
+    # Full rides stay "open" (seats are counted from requests), so hide them here.
     results = [r for r in results if r["seats_left"] > 0]
     return jsonify({"rides": results}), 200
 

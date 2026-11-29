@@ -3,17 +3,18 @@ through its statuses (docs/api-spec.md, "Ride requests").
 
 This file has the rider side: request a seat, cancel my request.
 The driver side (accept, decline, remove) and complete go here too, below.
+Seat changes lock the ride with Ride.get_for_update() and read ride.seats_left /
+ride.is_full (models.py), so there is no stored "full" status to keep in sync.
 """
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify
 from flask_login import current_user, login_required
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.errors import error_response
 from app.extensions import db
-from app.models import Ride, RideRequest
+from app.models import SEAT_HOLDING_STATUSES, Ride, RideRequest
 
 requests_bp = Blueprint("ride_requests", __name__)
 
@@ -22,8 +23,8 @@ requests_bp = Blueprint("ride_requests", __name__)
 
 def request_to_dict(req):
     """The request object from docs/api-spec.md.
-    The rider's phone and email are only filled in once the request is accepted."""
-    accepted = req.status == "accepted"
+    The rider's phone and email are only filled in while the request holds a seat."""
+    accepted = req.status in SEAT_HOLDING_STATUSES
     return {
         "id": req.id,
         "ride_id": req.ride_id,
@@ -35,18 +36,6 @@ def request_to_dict(req):
             "email": req.rider.email if accepted else None,
         },
     }
-
-
-def lock_ride(ride_id):
-    """Load the ride and lock its row until commit, so two seat changes on the
-    same ride (accept, cancel, remove) can't run at the same time."""
-    return db.session.execute(
-        select(Ride).where(Ride.id == ride_id).with_for_update()
-    ).scalar_one_or_none()
-
-
-def seats_taken(ride):
-    return sum(1 for r in ride.ride_requests if r.status == "accepted")
 
 
 def has_departed(ride):
@@ -74,7 +63,7 @@ def request_seat(ride_id):
     if existing is not None and existing.status != "cancelled":
         return error_response(409, "ALREADY_REQUESTED", "You already requested a seat on this ride.")
 
-    if ride.status == "full" or seats_taken(ride) >= ride.max_seats:
+    if ride.is_full:
         return error_response(409, "RIDE_FULL", "This ride just filled up.")
 
     if existing is not None:
@@ -108,7 +97,7 @@ def cancel_request(request_id):
     if req.rider_id != current_user.id:
         return error_response(403, "FORBIDDEN", "This isn't your request.")
 
-    ride = lock_ride(req.ride_id)
+    ride = Ride.get_for_update(req.ride_id)  # lock the ride while its seats change
     db.session.refresh(req)  # read the status again now that the ride is locked
     if req.status not in ("pending", "accepted"):
         db.session.rollback()
@@ -117,10 +106,8 @@ def cancel_request(request_id):
         db.session.rollback()
         return error_response(409, "INVALID_STATUS", "This ride has already left.")
 
-    was_accepted = req.status == "accepted"
+    # An accepted seat is freed automatically: seats_left counts seat-holding requests.
     req.status = "cancelled"
-    if was_accepted and ride.status == "full":
-        ride.status = "open"  # the seat is free again, so the ride shows in Explore
     db.session.commit()
 
     # TODO (emails task): email the driver that the rider cancelled (E6).
