@@ -55,6 +55,12 @@ function DrivingBadge({ trip }) {
   return <StatusBadge status="seats" count={trip.max_seats - taken} />;
 }
 
+// A ride the driver cancelled keeps my request's status (e.g. "accepted"), so check the ride first.
+function RidingBadge({ trip }) {
+  if (trip.status === "cancelled") return <StatusBadge status="cancelled" />;
+  return <StatusBadge status={trip.request_status} count={trip.seats_left} />;
+}
+
 // A past trip I was accepted on asks "Was your ride completed?" until I answer.
 function needsCompletion(trip) {
   return trip.request_status === "accepted" && trip.status !== "cancelled" && new Date(trip.depart_at) < new Date();
@@ -79,7 +85,7 @@ function TripCard({ trip, tab }) {
           {trip.origin} → {trip.destination}
         </h3>
         <div className="my-trips-badge">
-          {tab === "driving" ? <DrivingBadge trip={trip} /> : <StatusBadge status={trip.request_status} count={trip.seats_left} />}
+          {tab === "driving" ? <DrivingBadge trip={trip} /> : <RidingBadge trip={trip} />}
         </div>
       </div>
       <p className="my-trips-meta">{formatDepart(trip.depart_at)}</p>

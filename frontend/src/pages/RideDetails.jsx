@@ -235,9 +235,10 @@ export default function RideDetails() {
                 replace: true,
                 state: { cancelledBy: ride.is_own ? "driver" : "rider", ride },
             });
-        } catch {
+        } catch (err) {
             setConfirm(null);
-            setActionError("Couldn't cancel. Please try again.");
+            // INVALID_STATUS carries a reason worth showing, e.g. "This ride has already left."
+            setActionError(err.code === "INVALID_STATUS" ? err.message : "Couldn't cancel. Please try again.");
             setSubmitting(false);
         }
     }
