@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status:** Implemented: auth, `PATCH /me`, `GET` / `PUT /me/vehicle`, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`. Draft: `GET /me/trips`, `PATCH /rides/<id>/cancel`, `GET /rides/<id>/requests`, and `accept`, `decline`, `remove`, `complete` (the frontend already calls them through `frontend/src/api.js`). [Emails](#emails-draft) are draft too: only the verification email exists, and it's printed in the backend terminal.
+> **Status:** Implemented: every endpoint on this page, and the [emails](#emails). Not built: forgot and reset password (no endpoints or pages yet).
 
 ## Conventions
 

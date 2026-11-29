@@ -186,7 +186,7 @@ Every call is a function in `src/api.js` (details in `docs/api-spec.md`). `:id` 
 9. **Dates and times.** The backend stores UTC. The frontend displays local time.
 10. **Deep links.** Emails link to specific pages (see [Statuses and emails](#statuses-and-emails)). A logged-out user goes to `/login` and then on to the target.
 11. **Buttons.** A primary button is disabled until every *required* field on the screen is valid, with a short reason under the field. After a tap, disable it and show loading so nothing is sent twice. The server re-checks everything. See [Button rules](#button-rules).
-12. **Data model gaps.** `GET /api/me/trips` must return `seats_left` on riding trips (the pending badge shows it). The database has `rides.arrive_at`, the `removed` and `completed` request statuses, and the `vehicles` table (see `docs/erd.md`); the endpoints using them still need building.
+12. **Data model.** The database has `rides.arrive_at`, the `removed` and `completed` request statuses, and the `vehicles` table (see `docs/erd.md`), and every endpoint that uses them is built. `GET /api/me/trips` returns `seats_left` on riding trips for the pending badge.
 13. **Out of the MVP:** ratings, problem reports, ride history, connections, in-app chat, settings, payments, saved routes. Completed! should still save each completion (ride, driver, rider, time) so history can be built from real data later.
 14. **Naming.** Use the page titles from the table in Figma frames, tickets and branch names (for example `feature/manage-requests`) so everyone means the same screen.
 
