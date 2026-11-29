@@ -1,16 +1,17 @@
 """The logged-in user's own data, under /api/me (docs/api-spec.md, "Me").
 
 Profile (PATCH /me) is used by Basic information. Vehicle (GET and PUT /me/vehicle)
-is used by Car details and Post a ride. Each page's routes go in its own section below.
+is used by Car details and Post a ride. Trips (GET /me/trips) is used by My trips.
+Each page's routes go in its own section below.
 """
 from flask import Blueprint, jsonify
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
-from app.api import _clean_text, _invalid, _json_body, _parse_seats
+from app.api import _clean_text, _invalid, _iso, _json_body, _parse_seats
 from app.errors import error_response
 from app.extensions import db
-from app.models import Vehicle
+from app.models import SEAT_HOLDING_STATUSES, Ride, RideRequest, Vehicle
 
 me_bp = Blueprint("me", __name__)
 
@@ -119,3 +120,48 @@ def save_my_vehicle():
         db.session.commit()
 
     return jsonify({"vehicle": vehicle.to_dict()})
+
+
+# ---------- trips (My trips) ----------
+
+
+def _driving_trip(ride):
+    requests = sorted(ride.ride_requests, key=lambda r: r.id)
+    return {
+        "id": ride.id,
+        "origin": ride.origin,
+        "destination": ride.destination,
+        "depart_at": _iso(ride.depart_at),
+        "status": ride.status,
+        "max_seats": ride.max_seats,
+        "pending_requests": sum(1 for r in requests if r.status == "pending"),
+        "passengers": [r.rider.name for r in requests if r.status in SEAT_HOLDING_STATUSES],
+    }
+
+
+def _riding_trip(req):
+    ride = req.ride
+    return {
+        "id": ride.id,  # the ride id: both tabs open /rides/<id>
+        "request_id": req.id,
+        "request_status": req.status,
+        "origin": ride.origin,
+        "destination": ride.destination,
+        "depart_at": _iso(ride.depart_at),
+        "status": ride.status,
+        "driver_name": ride.driver.name,
+        "seats_left": ride.seats_left,
+    }
+
+
+@me_bp.get("/trips")
+@login_required
+def get_my_trips():
+    """My trips. Every ride I posted and every request I made, whatever the status.
+    The page sorts them and splits them into Upcoming and Past itself."""
+    rides = Ride.query.filter_by(driver_id=current_user.id).all()
+    requests = RideRequest.query.filter_by(rider_id=current_user.id).all()
+    return jsonify({
+        "driving": [_driving_trip(ride) for ride in rides],
+        "riding": [_riding_trip(req) for req in requests],
+    })
