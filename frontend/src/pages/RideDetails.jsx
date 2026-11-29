@@ -112,7 +112,7 @@ const SAMPLE_RIDES = {
     10: {
         id: 10, origin: "London", destination: "Kitchener",
         pickup_point: "Western University, London", dropoff_point: "Kitchener GO station",
-        depart_at: daysFromNow(4, 9), seats_left: 0, price_per_seat: "10.00", status: "full",
+        depart_at: daysFromNow(4, 9), seats_left: 0, price_per_seat: "10.00", status: "open",
         is_own: true, my_request: null, driver: { id: 1, name: "Sabrina Lee" },
         vehicle: { colour: "Silver", make: "Honda", model: "Civic", plate: "CKRT 482", seats: 2 },
         requests: [
@@ -290,11 +290,9 @@ export default function RideDetails() {
                 setReloadKey((k) => k + 1); // reload shows the pending state
             } else if (err.code in REQUEST_ERRORS) {
                 setActionError(REQUEST_ERRORS[err.code]);
-                setRide((r) => ({
-                    ...r,
-                    status: err.code === "RIDE_FULL" ? "full" : "cancelled",
-                    seats_left: err.code === "RIDE_FULL" ? 0 : r.seats_left,
-                }));
+                setRide((r) =>
+                    err.code === "RIDE_FULL" ? { ...r, seats_left: 0 } : { ...r, status: "cancelled" },
+                );
             } else {
                 setActionError("Couldn't send your request. Please try again.");
             }
@@ -339,21 +337,17 @@ export default function RideDetails() {
             // Accepting takes a seat; removing an accepted rider gives it back.
             const seatChange =
                 newStatus === "accepted" ? -1 : request.status === "accepted" ? 1 : 0;
-            setRide((r) => {
-                const seatsLeft = r.seats_left + seatChange;
-                return {
-                    ...r,
-                    seats_left: seatsLeft,
-                    status: seatsLeft <= 0 ? "full" : "open",
-                    requests: r.requests.map((q) => (q.id === request.id ? updated : q)),
-                };
-            });
+            setRide((r) => ({
+                ...r,
+                seats_left: r.seats_left + seatChange,
+                requests: r.requests.map((q) => (q.id === request.id ? updated : q)),
+            }));
             setConfirm(null);
         } catch (err) {
             setConfirm(null);
             if (err.code === "NO_SEATS_LEFT") {
                 setActionError("No seats left. The request is still pending.");
-                setRide((r) => ({ ...r, seats_left: 0, status: "full" }));
+                setRide((r) => ({ ...r, seats_left: 0 }));
             } else {
                 setActionError("Couldn't update the request. Please try again.");
             }
@@ -390,12 +384,16 @@ export default function RideDetails() {
     }
 
     const isCancelled = ride.status === "cancelled";
-    const isFull = ride.status === "full" || ride.seats_left <= 0;
+    // Full comes from the seat count; rides.status has no "full" value.
+    const isFull = ride.seats_left <= 0;
     const requestStatus = ride.my_request?.status ?? null;
     // Contact info and the vehicle are only shown on a live, accepted request.
     const isAccepted = requestStatus === "accepted" && !isCancelled;
     const pending = ride.is_own ? ride.requests.filter((q) => q.status === "pending") : [];
-    const confirmed = ride.is_own ? ride.requests.filter((q) => q.status === "accepted") : [];
+    // Riders who confirmed the trip ("completed") still hold their seat.
+    const confirmed = ride.is_own
+        ? ride.requests.filter((q) => q.status === "accepted" || q.status === "completed")
+        : [];
 
     function renderBadge() {
         if (isCancelled) return <StatusBadge status="cancelled" />;
@@ -467,7 +465,7 @@ export default function RideDetails() {
                                     name={request.rider.name}
                                     contact={formatContact(request.rider)}
                                     action={
-                                        !isCancelled && (
+                                        !isCancelled && request.status === "accepted" && (
                                             <RoundButton
                                                 tone="danger"
                                                 label={`Remove ${firstName(request.rider.name)}`}

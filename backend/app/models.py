@@ -10,6 +10,11 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+# Request statuses that hold a seat. A rider who confirms the trip ("completed")
+# keeps their seat, so completing never frees one up.
+SEAT_HOLDING_STATUSES = ("accepted", "completed")
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"  # "user" is a reserved word in PostgreSQL
 
@@ -83,10 +88,37 @@ class Ride(db.Model):
             "arrive_at IS NULL OR arrive_at > depart_at", name="ck_rides_arrive_after_depart"
         ),
         db.CheckConstraint(
-            "status IN ('open', 'full', 'cancelled', 'completed')", name="ck_rides_status"
+            "status IN ('open', 'cancelled', 'completed')", name="ck_rides_status"
         ),
         db.Index("ix_rides_destination_depart_at", "destination", "depart_at"),
     )
+
+    # A ride is full when seats_left is 0. There's no stored "full" status,
+    # so the seat count can't drift out of sync with the requests.
+    @property
+    def seats_taken(self):
+        return sum(1 for r in self.ride_requests if r.status in SEAT_HOLDING_STATUSES)
+
+    @property
+    def seats_left(self):
+        return max(self.max_seats - self.seats_taken, 0)
+
+    @property
+    def is_full(self):
+        return self.seats_left == 0
+
+    @classmethod
+    def get_for_update(cls, ride_id):
+        """The ride with its row locked until the transaction commits or rolls back,
+        and its requests freshly loaded. Use it in every endpoint that changes who
+        holds a seat (accept, remove, cancel), so two accepts can't both take the last seat."""
+        return db.session.execute(
+            db.select(cls)
+            .where(cls.id == ride_id)
+            .with_for_update(of=cls)
+            .options(db.selectinload(cls.ride_requests))
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
 
     def __repr__(self):
         return f"<Ride {self.id} {self.origin} -> {self.destination}>"
