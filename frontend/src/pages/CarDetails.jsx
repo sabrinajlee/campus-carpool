@@ -12,17 +12,11 @@ import "./CarDetails.css";
 //   - the "add a vehicle first" dialog on /post: /profile/vehicle?next=/post, Save goes back to /post
 //   - My profile: Save goes back to /profile
 //
-// Data: GET /api/me/vehicle and PUT /api/me/vehicle (in docs/api-spec.md, not in the backend yet).
+// Data: GET /api/me/vehicle and PUT /api/me/vehicle (docs/api-spec.md).
 // Response: { "vehicle": { "make": "Honda", "model": "Civic", "colour": "Silver",
 //                          "plate": "CKRT 482", "seats": 3 } }  or  { "vehicle": null }
 // getMyVehicle and saveMyVehicle unwrap "vehicle".
 // seats: default seats for riders (1 to 7). Post a ride can change it per trip.
-
-// ---------- Sample data for testing ----------
-// While USE_SAMPLE_DATA is true, the page doesn't call the backend. Saving just moves on.
-// Set SAMPLE_VEHICLE to an object (like the one above) to test editing a saved vehicle.
-const USE_SAMPLE_DATA = true;
-const SAMPLE_VEHICLE = null;
 
 const MIN_SEATS = 1;
 const MAX_SEATS = 7;
@@ -58,10 +52,6 @@ function safeNext(value) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
 }
 
-function loadVehicle() {
-  return USE_SAMPLE_DATA ? Promise.resolve(SAMPLE_VEHICLE) : getMyVehicle();
-}
-
 export default function CarDetails() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -81,7 +71,7 @@ export default function CarDetails() {
 
   useEffect(() => {
     let active = true;
-    loadVehicle()
+    getMyVehicle()
       .then((vehicle) => {
         if (!active) return;
         setSaved(vehicle);
@@ -131,7 +121,7 @@ export default function CarDetails() {
     setSaveError("");
     setSubmitting(true);
     try {
-      if (!USE_SAMPLE_DATA) await saveMyVehicle(vehicle);
+      await saveMyVehicle(vehicle);
       navigate(nextPath);
     } catch (err) {
       setSaveError(err.message || "Couldn't save your vehicle. Try again.");
@@ -180,7 +170,7 @@ export default function CarDetails() {
             onChange={update("make")}
             onBlur={touch("make")}
             error={touched.make ? errors.make : undefined}
-            maxLength={40}
+            maxLength={50}
           />
           <TextInput
             label="Model"
@@ -189,7 +179,7 @@ export default function CarDetails() {
             onChange={update("model")}
             onBlur={touch("model")}
             error={touched.model ? errors.model : undefined}
-            maxLength={40}
+            maxLength={50}
           />
           <TextInput
             label="Colour"
