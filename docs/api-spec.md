@@ -45,7 +45,7 @@ Show `message` to the user; use `code` in code to decide what to do.
 ### POST `/auth/signup`
 
 Creates an **unverified** account and sends a verification link.
-(Until email sending is set up, the link is printed in the backend terminal.)
+(Without `RESEND_API_KEY`, in local development, the email is printed in the backend terminal instead of sent. See [Emails](#emails-draft).)
 
 **Request**
 ```json
