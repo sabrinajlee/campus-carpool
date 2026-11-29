@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status:** Implemented: auth, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`. Draft: `/me/*`, ride cancel, and the driver's request actions (the frontend already calls them through `frontend/src/api.js`).
+> **Status:** Implemented: auth, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`, `GET` / `PUT /me/vehicle`. Draft: `PATCH /me`, `/me/trips`, ride cancel, and the driver's request actions (the frontend already calls them through `frontend/src/api.js`).
 
 ## Conventions
 
@@ -119,7 +119,7 @@ Who is logged in right now. Call this when the app loads to know if the user is 
 | Method | Endpoint | Description | `api.js` function | Used by | Auth |
 |---|---|---|---|---|---|
 | PATCH | `/me` | Update my name (onboarding only) and phone | `updateMe` | Basic information | 🔒 |
-| GET | `/me/vehicle` | My vehicle, or `null` | `getMyVehicle` | Car details (Post a ride's vehicle check, not built yet) | 🔒 |
+| GET | `/me/vehicle` | My vehicle, or `null` | `getMyVehicle` | Car details, Post a ride (default seats) | 🔒 |
 | PUT | `/me/vehicle` | Create or replace my vehicle | `saveMyVehicle` | Car details | 🔒 |
 | GET | `/me/trips` | My trips: driving + riding | `getMyTrips` | My trips | 🔒 |
 | GET | `/rides?destination=&departs_after=&departs_before=` | Search open rides (hides cancelled, past and full) | `searchRides` | Explore | 🔒 |
@@ -172,7 +172,20 @@ The frontend puts the returned user in `AuthContext`, which is how onboarding en
 
 **GET 200** `{ "vehicle": { "make": "Honda", "model": "Civic", "colour": "Silver", "plate": "CKRT 482", "seats": 3 } }` or `{ "vehicle": null }`
 
-**PUT** takes the same fields (all required, `seats` 1 to 7) and returns **200** `{ "vehicle": {...} }`. `seats` is the default for new rides; Post a ride can change it per trip.
+GET never returns 404: no vehicle is `{ "vehicle": null }`.
+
+**PUT** creates the vehicle or replaces it (each user has at most one) and returns **200** `{ "vehicle": {...} }`. All fields are required:
+
+| Field | Rule |
+|---|---|
+| `make`, `model` | Trimmed, 1–50 characters |
+| `colour` | Trimmed, 1–30 characters |
+| `plate` | Trimmed, uppercased, runs of spaces collapsed to one (`" ckrt  482 "` → `"CKRT 482"`), then 1–10 characters. Not unique across users |
+| `seats` | Whole number from 1 to 7 (not a string or `true`/`false`) |
+
+Errors: **400** `MISSING_FIELDS` if any field is missing or breaks a rule.
+
+`seats` is only the default for new rides; Post a ride can change it per trip, including above the vehicle's seats. Saving a vehicle never changes `max_seats` on existing rides. Rides always show the driver's current vehicle, so an edit also shows up on rides already posted.
 
 ### GET `/me/trips` 🔒
 
