@@ -22,7 +22,7 @@ import "./RequestSent.css";
 // ---------- Sample data for testing ----------
 // While USE_SAMPLE_DATA is true, a ride missing from state comes from SAMPLE_RIDE
 // instead of the backend. Set it to false once GET /api/rides/:id exists.
-const USE_SAMPLE_DATA = true;
+const USE_SAMPLE_DATA = false;
 
 const SAMPLE_RIDE = {
   id: 4,

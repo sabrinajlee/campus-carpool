@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
+from sqlalchemy import func
 
 from app.errors import error_response
 from app.extensions import db
@@ -180,3 +181,38 @@ def get_ride(ride_id):
     if ride is None:
         return error_response(404, "NOT_FOUND", "That ride doesn't exist.")
     return jsonify({"ride": _ride_to_dict(ride, current_user)}), 200
+
+
+@api_bp.get("/rides")
+@login_required
+def search_rides():
+    """Explore (P9). All filters optional:
+    destination (part of the name, any case), departs_after, departs_before (ISO times).
+    Only open, future rides with a seat left, soonest first."""
+    destination = _clean_text(request.args.get("destination"))
+    raw_after = request.args.get("departs_after")
+    raw_before = request.args.get("departs_before")
+    departs_after = _parse_time(raw_after)
+    departs_before = _parse_time(raw_before)
+    if (raw_after and departs_after is None) or (raw_before and departs_before is None):
+        return error_response(400, "INVALID_FILTER", "Dates must be ISO times, like 2026-12-01T05:00:00Z.")
+
+    query = Ride.query.filter(
+        Ride.status == "open",
+        Ride.depart_at > datetime.now(timezone.utc),
+    )
+    if destination:
+        query = query.filter(
+            func.lower(Ride.destination).contains(destination.lower(), autoescape=True)
+        )
+    if departs_after:
+        query = query.filter(Ride.depart_at >= departs_after)
+    if departs_before:
+        query = query.filter(Ride.depart_at < departs_before)
+
+    rides = query.order_by(Ride.depart_at.asc()).limit(100).all()
+    results = [_ride_to_dict(ride, current_user) for ride in rides]
+    # A ride with every seat accepted should already be "full"; this also hides any that slipped through.
+    results = [r for r in results if r["seats_left"] > 0]
+    return jsonify({"rides": results}), 200
+

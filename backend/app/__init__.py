@@ -30,8 +30,10 @@ def create_app(config_class=Config):
 
     from app.api import api_bp
     from app.auth import auth_bp
+    from app.ride_requests import requests_bp
 
     app.register_blueprint(api_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(requests_bp, url_prefix="/api")
 
     return app

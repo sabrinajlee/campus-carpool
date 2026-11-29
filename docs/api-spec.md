@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status:** Implemented: auth, `POST /rides`, `GET /rides/<id>`. Draft: `/me/*`, ride search, cancel, and ride requests (the frontend already calls them through `frontend/src/api.js`).
+> **Status:** Implemented: auth, `POST /rides`, `GET /rides`, `GET /rides/<id>`, `POST /rides/<id>/requests`, `PATCH /requests/<id>/cancel`. Draft: `/me/*`, ride cancel, and the driver's request actions (the frontend already calls them through `frontend/src/api.js`).
 
 ## Conventions
 
@@ -207,9 +207,17 @@ Every endpoint that returns a ride uses this shape, as seen by the logged-in use
 - `my_request`: the logged-in user's request on this ride, or `null` (seen from Explore). Ride details and Was your ride completed? use its `id` for `/cancel` and `/complete`.
 - `driver.phone`, `driver.email` and `vehicle` (`colour`, `make`, `model`, `plate`, `seats`): see [Who sees contact info](#who-sees-contact-info).
 
-### GET `/rides?destination=&departs_after=&departs_before=` 🔒 (draft)
+### GET `/rides?destination=&departs_after=&departs_before=` 🔒
 
+<<<<<<< HEAD
+All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without full, cancelled or past rides (at most 100). The user's own rides are included (`is_own: true`).
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_FILTER` | `departs_after` or `departs_before` isn't an ISO time |
+=======
 All filters are optional. `destination` matches part of the name, ignoring case. `departs_after` and `departs_before` are ISO times (Explore sends the start and end of the picked day in the user's time zone). Returns **200** `{ "rides": [ride, ...] }`, soonest first, without cancelled or past rides, or rides with `seats_left` 0.
+>>>>>>> origin/main
 
 ### POST `/rides` 🔒
 
@@ -236,7 +244,7 @@ All filters are optional. `destination` matches part of the name, ignoring case.
 
 Driver only. Sets the ride to `cancelled`, hides it from Explore, and emails every pending and accepted rider. **200** `{ "ride": {...} }`
 
-## Ride requests (draft)
+## Ride requests
 
 ### POST `/rides/<id>/requests` 🔒
 
@@ -248,6 +256,10 @@ Asks for one seat. No body. Creates a `pending` request and emails the driver. *
 | 409 | `ALREADY_REQUESTED` | This user already has a request on this ride (Ride details reloads to show it) |
 | 409 | `RIDE_FULL` | No seats left |
 | 409 | `RIDE_CANCELLED` | The driver cancelled the ride |
+| 409 | `INVALID_STATUS` | The ride has already left |
+| 404 | `NOT_FOUND` | No ride with that id |
+
+A rider who **cancelled** can request the same ride again: the old request goes back to `pending`. A declined or removed rider can't (`ALREADY_REQUESTED`). Driver email (E3) is not sent yet.
 
 ### GET `/rides/<id>/requests` 🔒
 

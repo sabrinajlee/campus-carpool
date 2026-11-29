@@ -26,7 +26,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authApi.logout();
+    try {
+      await authApi.logout();
+    } catch (err) {
+      // 401 = already logged out, which is what we wanted anyway
+      if (err.status !== 401) throw err;
+    }
     setUser(null);
   }, []);
 
